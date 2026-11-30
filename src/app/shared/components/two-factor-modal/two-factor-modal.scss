@@ -74,9 +74,10 @@
   margin-bottom: 1rem;
   padding: 0.75rem 0.95rem;
   border-radius: $radius;
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.45);
-  color: #f87171;
+  // Muted luxury red feedback alert
+  background: rgba(201, 104, 104, 0.12);
+  border: 1px solid rgba(201, 104, 104, 0.35);
+  color: #d47878;
   font-size: 0.86rem;
   font-weight: 600;
 }
@@ -253,13 +254,19 @@
 
 .btn-tfa-danger {
   padding: 0.65rem 1.25rem;
-  background: #ef4444;
+  // Muted luxury red button background
+  background: #c96868;
   border: none;
   border-radius: $radius;
   color: #fff;
   font-weight: 800;
   font-size: 0.85rem;
   cursor: pointer;
+  transition: background-color $transition-fast;
+
+  &:hover:not(:disabled) {
+    background: #b85c5c;
+  }
 
   &:disabled {
     opacity: 0.55;

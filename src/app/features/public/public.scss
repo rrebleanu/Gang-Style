@@ -3,28 +3,29 @@
 @use 'mixins' as *;
 
 // fluid font sizes
-$fs-h1: clamp(0.86rem, 0.72rem + 1vw, 1.5rem);
-$fs-subtitle: clamp(0.65rem, 0.6rem + 0.25vw, 0.875rem);
-$fs-button: clamp(0.75rem, 0.7rem + 0.2vw, 0.875rem);
+$fs-h1: clamp(0.88rem, 0.72rem + 1vw, 1.55rem);
+$fs-subtitle: clamp(0.64rem, 0.58rem + 0.24vw, 0.85rem);
+$fs-button: clamp(0.72rem, 0.68rem + 0.18vw, 0.84rem);
 
-// page grid: areas change per breakpoint
+// Page grid: centered compact editorial hero on top + autoplay salon carousel directly underneath
 .home {
-  --home-gap: 1.35rem;
+  --home-gap: 1.25rem;
 
   width: 100%;
   max-width: $content-max-width;
   margin: 0 auto;
-  padding: calc(#{$header-height} + 1.5rem) clamp(1rem, 4vw, 3rem) 2.5rem;
+  padding: calc(#{$header-height} + 1.2rem) clamp(1rem, 4vw, 3rem) 2.75rem;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    'hero       photo'
-    'divider-1  divider-1'
-    'team       team'
-    'divider-2  divider-2'
-    'about      about'
-    'divider-3  divider-3'
-    'location   location';
+    'hero'
+    'photo'
+    'divider-1'
+    'team'
+    'divider-2'
+    'about'
+    'divider-3'
+    'location';
   align-items: center;
   gap: var(--home-gap);
   color: $color-text;
@@ -35,208 +36,285 @@ $fs-button: clamp(0.75rem, 0.7rem + 0.2vw, 0.875rem);
   }
 
   @include tablet {
-    --home-gap: 1.2rem;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'hero'
-      'photo'
-      'divider-1'
-      'team'
-      'divider-2'
-      'about'
-      'divider-3'
-      'location';
+    --home-gap: 1.1rem;
   }
 
   @include mobile {
-    --home-gap: 1rem;
-    padding: calc(#{$header-height} + env(safe-area-inset-top, 0px) + 0.85rem) clamp(0.65rem, 3vw, 1rem) 2rem;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'hero'
-      'photo'
-      'divider-1'
-      'team'
-      'divider-2'
-      'about'
-      'divider-3'
-      'location';
+    --home-gap: 0.95rem;
+    padding: calc(#{$header-height} + env(safe-area-inset-top, 0px) + 1rem) clamp(0.65rem, 3vw, 1rem) 2rem;
   }
 }
 
-// hero
+// Open editorial hero directly on the signature brick wall (compact & centered on all screens)
 .hero {
   grid-area: hero;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.55rem;
   text-align: center;
-}
-
-.brand-logo {
-  width: clamp(72px, 10vw, 110px);
-  height: auto;
-  border-radius: $radius;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-}
-
-h1 {
-  margin: 0;
-  font-size: $fs-h1;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: $color-muted;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-
-  .hero-title__city {
-    white-space: nowrap;
-  }
-
-  .hero-title__brand {
-    white-space: nowrap;
-    color: $color-text;
-    font-weight: 700;
-  }
-
-  .hero-title__sep {
-    color: rgba($color-accent, 0.65);
-    margin: 0 0.1rem;
-  }
 
   @include mobile {
-    font-size: clamp(0.78rem, 3.8vw, 0.96rem);
-    letter-spacing: 0.06em;
+    gap: 0.5rem;
   }
 
-  @media screen and (max-width: 380px) {
-    flex-direction: column;
-    gap: 0.2rem;
+  h1 {
+    margin: 0;
+    font-size: $fs-h1;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba($color-text, 0.78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+
+    .hero-title__city {
+      white-space: nowrap;
+    }
+
+    .hero-title__brand {
+      white-space: nowrap;
+      color: $color-text;
+      font-weight: 800;
+    }
 
     .hero-title__sep {
-      display: none;
+      color: rgba($color-accent, 0.68);
+      font-weight: 400;
+      margin: 0 0.08rem;
+    }
+
+    @include mobile {
+      font-size: clamp(0.8rem, 3.8vw, 0.98rem);
+      letter-spacing: 0.06em;
+    }
+
+    @media screen and (max-width: 370px) {
+      flex-direction: column;
+      gap: 0.18rem;
+
+      .hero-title__sep {
+        display: none;
+      }
     }
   }
 }
 
+.brand-logo {
+  width: clamp(58px, 6.2vw, 82px);
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid rgba($color-accent, 0.38);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  flex-shrink: 0;
+}
+
 .subtitle {
-  margin: -0.45rem 0 0;
+  margin: -0.22rem 0 0;
   font-size: $fs-subtitle;
-  font-weight: 500;
-  letter-spacing: 0.2em;
+  font-weight: 600;
+  letter-spacing: 0.19em;
   text-transform: uppercase;
   color: $color-accent;
 
   @include mobile {
-    margin-top: -0.48rem;
-    font-size: clamp(0.6rem, 2.7vw, 0.72rem);
-    letter-spacing: clamp(0.08em, 1.2vw, 0.15em);
+    margin-top: -0.18rem;
+    font-size: clamp(0.62rem, 2.7vw, 0.74rem);
+    letter-spacing: clamp(0.1em, 1.2vw, 0.16em);
     text-align: center;
     padding: 0 0.25rem;
   }
 }
 
-.cta-button {
-  margin-top: 0.65rem;
-  padding: clamp(0.65rem, 2.2vw, 0.75rem) clamp(1.1rem, 4.5vw, 1.85rem);
-  max-width: 100%;
-  box-sizing: border-box;
-  font-family: inherit;
-  font-size: clamp(0.7rem, 2.4vw, 0.875rem);
-  font-weight: 700;
-  letter-spacing: clamp(0.08em, 1vw, 0.14em);
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: $color-accent;
-  background: linear-gradient(rgba($color-accent, 0.14), rgba($color-accent, 0.14)), rgba(16, 16, 16, 0.78);
-  border: 1px solid $color-accent;
-  border-radius: $radius;
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-  -webkit-tap-highlight-color: transparent;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition:
-    background-color $transition-fast,
-    color $transition-fast,
-    box-shadow $transition-fast,
-    transform $transition-fast;
-
-  .cta-button__arrow {
-    display: inline-block;
-    transition: transform $transition-fast ease;
-  }
-
-  &:hover {
-    background: $color-accent;
-    color: $color-bg;
-    box-shadow: 0 4px 20px rgba($color-accent, 0.45);
-    transform: translateY(-2px);
-
-    .cta-button__arrow {
-      transform: translateY(2px);
-    }
-  }
-
-  &:active {
-    background: $color-accent;
-    color: $color-bg;
-    box-shadow: 0 2px 10px rgba($color-accent, 0.35);
-    transform: scale(0.97);
-  }
-
-  &:focus-visible {
-    outline: 2px solid $color-accent-hover;
-    outline-offset: 3px;
-  }
-}
-
-// salon photo
+// Main salon autoplay showcase + clean caption underneath
 .salon-photo {
   grid-area: photo;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
+  margin-top: -0.15rem;
 
   @include mobile {
-    margin-top: 0.4rem;
+    margin-top: 0;
+    gap: 0.6rem;
+  }
+}
+
+.salon-image-frame {
+  width: 100%;
+  max-width: 100%;
+  border-radius: 13px;
+  overflow: hidden;
+  border: 1px solid rgba($color-accent, 0.36);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.62);
+  background: #121212;
+
+  @include mobile {
+    border-radius: 11px;
+  }
+}
+
+.salon-carousel {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: clamp(320px, 56vh, 500px);
+  overflow: hidden;
+  background: #121212;
+
+  @include tablet {
+    max-height: none;
+    aspect-ratio: 16 / 10;
+  }
+
+  @include mobile {
+    max-height: none;
+    aspect-ratio: 16 / 11;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 28%;
+    background: linear-gradient(180deg, transparent 0%, rgba(8, 8, 8, 0.62) 100%);
+    pointer-events: none;
+    z-index: 3;
+  }
+}
+
+@keyframes heroZoomOut {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .salon-image {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-width: 700px;
-  aspect-ratio: 4 / 3;
+  height: 100%;
   object-fit: cover;
-  border-radius: $radius;
-  border: 1px solid rgba($color-accent, 0.6);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  display: block;
+  opacity: 0;
+  // Keep outgoing slide still at scale(1) while fading out so it never snaps back
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  z-index: 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: opacity, transform;
+
+  &--active {
+    opacity: 1;
+    z-index: 2;
+    // Organic smooth zoom-out synced with the 3.4s interval for a crisp, lag-free handoff
+    animation: heroZoomOut 3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  }
+}
+
+.salon-carousel__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba($color-accent, 0.38);
+  background: rgba(12, 12, 12, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: rgba($color-text, 0.92);
+  font-size: 1.3rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.22s ease, background-color 0.2s ease, border-color 0.2s ease;
+
+  &--prev {
+    left: 0.75rem;
+  }
+
+  &--next {
+    right: 0.75rem;
+  }
+
+  &:hover {
+    background: rgba($color-accent, 0.28);
+    border-color: rgba($color-accent, 0.8);
+    color: #fff;
+  }
+
+  @include mobile {
+    display: none;
+  }
+}
+
+.salon-image-frame:hover .salon-carousel__nav {
+  opacity: 1;
+}
+
+.salon-carousel__dots {
+  position: absolute;
+  left: 50%;
+  bottom: 0.7rem;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.salon-carousel__dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.38);
+  cursor: pointer;
+  transition: width 0.28s ease, background-color 0.28s ease;
+
+  &:hover {
+    background: rgba($color-accent, 0.8);
+  }
+
+  &--active {
+    width: 20px;
+    background: $color-accent;
+  }
 }
 
 .photo-caption {
-  font-size: $fs-subtitle;
-  letter-spacing: 0.15em;
+  margin: 0;
+  font-size: clamp(0.5rem, 2.5vw, 0.76rem);
+  font-weight: 600;
+  letter-spacing: clamp(0.05em, 0.75vw, 0.15em);
   text-transform: uppercase;
-  color: $color-muted;
+  white-space: nowrap;
+  color: rgba($color-text, 0.72);
   text-align: center;
   width: 100%;
-
-  @include mobile {
-    font-size: clamp(0.5rem, 2.2vw, 0.66rem);
-    letter-spacing: clamp(0.04em, 0.7vw, 0.08em);
-    white-space: normal;
-    text-align: center;
-    padding: 0 0.35rem;
-  }
+  max-width: 100%;
 }
 
 // Delimitatoare decorative elegante între secțiuni (cu foarfecă din scule frizerie)
@@ -263,13 +341,40 @@ h1 {
     );
   }
 
+  // Crossed scissors and comb emblem divider between public landing sections
+  // Styled matte and subtle without shiny neon glow to integrate cleanly into the dark theme
+  &__emblem {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.4rem;
+    filter: none;
+    opacity: 0.8;
+    transition: opacity $transition-fast, transform $transition-fast;
+
+    &:hover {
+      opacity: 0.95;
+      transform: scale(1.04);
+    }
+  }
+
+  &__icon {
+    display: block;
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    user-select: none;
+    pointer-events: none;
+    filter: none;
+  }
+
   &__scissors {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: $color-accent;
-    opacity: 0.95;
-    filter: drop-shadow(0 0 6px rgba($color-accent, 0.45));
+    opacity: 0.85;
+    filter: none;
     transform: rotate(-15deg);
     transition: transform 0.3s ease;
 
@@ -306,6 +411,15 @@ h1 {
       );
     }
 
+    &__emblem {
+      padding: 0 0.35rem;
+    }
+
+    &__icon {
+      width: 24px;
+      height: 24px;
+    }
+
     &__scissors svg {
       width: 15px;
       height: 15px;
@@ -313,65 +427,73 @@ h1 {
   }
 }
 
-// barber cards (single unified card housing both barbers on desktop and mobile)
+// Team section container: discreet translucent framing matching the rest of the site.
+// Do NOT add backdrop-filter/transform/filter here: it creates a containing block that traps
+// position:fixed lightbox modals rendered inside child <app-barber-card> components.
 .team {
   grid-area: team;
-  scroll-margin-top: $header-height;
+  scroll-margin-top: calc(#{$header-height} + 22px);
   text-align: center;
-  background: $color-surface;
-  border: 1px solid $color-border;
-  border-radius: $radius-lg;
+  background: rgba(14, 14, 14, 0.46);
+  border: 1px solid rgba($color-accent, 0.18);
+  border-radius: 12px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   overflow: hidden;
-
-  @include mobile {
-    border-color: rgba($color-accent, 0.35);
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba($color-accent, 0.06);
-  }
 }
 
 .team__title {
   color: $color-accent;
-  font-size: clamp(1.35rem, 1.1rem + 1vw, 2rem);
-  letter-spacing: 0.12em;
+  font-size: clamp(1.3rem, 1.05rem + 1vw, 1.95rem);
+  font-weight: 700;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  padding: clamp(1.35rem, 3vw, 2rem) 1.5rem clamp(1.1rem, 2.5vw, 1.5rem);
+  padding: clamp(1.35rem, 2.8vw, 1.95rem) 1.5rem clamp(0.4rem, 1.2vw, 0.65rem);
   margin: 0;
-  border-bottom: 1px solid rgba($color-accent, 0.18);
 
+  // Single delicate fading hairline accent instead of a heavy full-width box divider
   &::after {
     content: '';
     display: block;
-    width: 2.75rem;
+    width: 3.25rem;
     height: 1px;
-    margin: 0.6rem auto 0;
-    background: rgba($color-accent, 0.55);
+    margin: 0.65rem auto 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba($color-accent, 0.6) 50%,
+      transparent
+    );
   }
 
   @include mobile {
-    font-size: 1.2rem;
-    padding: 0.95rem 1rem 0.75rem;
+    font-size: 1.18rem;
+    padding: 1.05rem 1rem 0.35rem;
+
+    &::after {
+      width: 2.75rem;
+      margin-top: 0.55rem;
+    }
   }
 }
 
-// 50/50 inside the same card on desktop/tablet, with generous breathing room between barbers
+// 50/50 inside the same card on desktop/tablet, with clean breathing room between barbers
 .team__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.25rem, 2.5vw, 2rem);
-  padding: clamp(1.25rem, 2.5vw, 2rem);
+  gap: clamp(1.15rem, 2.4vw, 1.85rem);
+  padding: clamp(1rem, 2.2vw, 1.75rem) clamp(1.15rem, 2.4vw, 1.85rem) clamp(1.25rem, 2.6vw, 2rem);
   text-align: left;
 
   @include tablet {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
-    padding: 1.5rem 1.25rem;
+    gap: 1.35rem;
+    padding: 1.15rem 1.15rem 1.4rem;
   }
 
   @include mobile {
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(0.95rem, 3.2vw, 1.15rem);
-    padding: clamp(0.95rem, 3.5vw, 1.25rem) clamp(0.62rem, 2.8vw, 0.85rem);
+    gap: clamp(0.88rem, 3vw, 1.05rem);
+    padding: 0.8rem clamp(0.68rem, 2.8vw, 0.9rem) 1.05rem;
   }
 }
 
@@ -396,7 +518,8 @@ h1 {
   color: $color-muted;
 
   &--error {
-    color: #f38b8f;
+    // Muted luxury red text tone for error messages
+    color: $color-danger-text;
   }
 }
 
@@ -435,83 +558,151 @@ h1 {
   }
 }
 
-// about section below barber cards (inspired by reference banner)
+.team__forget-wrap {
+  margin-top: 0.95rem;
+  display: flex;
+  justify-content: center;
+}
+
+.team__forget-btn {
+  background: none;
+  border: none;
+  padding: 0.25rem 0.5rem;
+  font-family: inherit;
+  font-size: 0.74rem;
+  color: rgba($color-muted, 0.82);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color $transition-fast;
+
+  &:hover {
+    color: $color-accent;
+  }
+}
+
+// About section below barber cards: full barber chair & interior visible, discreet compact text
 .about-banner {
   grid-area: about;
-  scroll-margin-top: $header-height;
+  scroll-margin-top: calc(#{$header-height} + 22px);
   position: relative;
-  min-height: 460px;
-  padding: clamp(2.5rem, 6vw, 4.75rem) clamp(1.5rem, 5vw, 4rem);
+  min-height: 520px;
+  padding: clamp(2rem, 4.5vw, 3.25rem) clamp(1.5rem, 4vw, 3rem);
   display: flex;
   align-items: center;
-  border-radius: $radius-lg;
-  border: 1px solid $color-border;
+  border-radius: 12px;
+  border: 1px solid rgba($color-accent, 0.18);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   overflow: hidden;
+  // Position toward lower-center (78%) so the barber chair & barber pole are clearly visible on desktop
   background:
     linear-gradient(
       90deg,
-      rgba(10, 10, 10, 0.95) 0%,
-      rgba(12, 12, 12, 0.88) 48%,
-      rgba(12, 12, 12, 0.42) 82%,
-      rgba(12, 12, 12, 0.65) 100%
+      rgba(10, 10, 10, 0.88) 0%,
+      rgba(10, 10, 10, 0.72) 34%,
+      rgba(10, 10, 10, 0.22) 56%,
+      rgba(10, 10, 10, 0.06) 100%
     ),
-    url('/images/about.jpg') center / cover no-repeat;
+    url('/images/about2.avif') center 78% / cover no-repeat;
+
+  @media screen and (max-width: 960px) and (min-width: 769px) {
+    min-height: 440px;
+    background:
+      linear-gradient(
+        90deg,
+        rgba(10, 10, 10, 0.9) 0%,
+        rgba(10, 10, 10, 0.74) 44%,
+        rgba(10, 10, 10, 0.18) 72%,
+        rgba(10, 10, 10, 0.06) 100%
+      ),
+      url('/images/about2.avif') center 76% / cover no-repeat;
+  }
 
   @include mobile {
-    min-height: auto;
+    min-height: 500px;
+    align-items: flex-end;
+    padding: clamp(15.5rem, 68vw, 20rem) 1.15rem 1.35rem;
+    // Keep upper 60% of the portrait photo (interior + barber chair + pole) clear and unobstructed
     background:
       linear-gradient(
         180deg,
-        rgba(10, 10, 10, 0.92) 0%,
-        rgba(12, 12, 12, 0.88) 100%
+        rgba(10, 10, 10, 0.04) 0%,
+        rgba(10, 10, 10, 0.12) 44%,
+        rgba(10, 10, 10, 0.82) 66%,
+        rgba(10, 10, 10, 0.95) 100%
       ),
-      url('/images/about.jpg') right center / cover no-repeat;
+      url('/images/about2.avif') center 62% / cover no-repeat;
   }
 }
 
 .about-banner__content {
-  max-width: 560px;
+  max-width: 410px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+
+  @include mobile {
+    max-width: 100%;
+  }
 }
 
 .about-banner__title {
   color: $color-text;
-  font-size: clamp(1.85rem, 1.4rem + 1.5vw, 2.65rem);
+  font-size: clamp(1.3rem, 1.1rem + 1vw, 1.95rem);
   font-weight: 700;
   line-height: 1.15;
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.45rem;
+
+  @include mobile {
+    font-size: 1.28rem;
+    margin-bottom: 0.35rem;
+  }
 }
 
 .about-banner__tagline {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.75rem;
-  color: $color-text;
-  font-size: 0.75rem;
+  gap: 0.65rem;
+  margin-bottom: 1.05rem;
+  color: rgba($color-text, 0.9);
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+
+  @include mobile {
+    font-size: 0.63rem;
+    letter-spacing: 0.14em;
+    margin-bottom: 0.7rem;
+  }
 }
 
 .about-banner__line {
   display: inline-block;
-  width: 2.25rem;
+  width: 2rem;
   height: 1px;
   background-color: $color-accent;
+
+  @include mobile {
+    width: 1.5rem;
+  }
 }
 
 .about-banner__text {
-  color: rgba(244, 244, 244, 0.88);
-  font-size: clamp(0.92rem, 0.88rem + 0.15vw, 1rem);
-  line-height: 1.7;
+  color: rgba(244, 244, 244, 0.84);
+  font-size: clamp(0.8rem, 0.78rem + 0.12vw, 0.9rem);
+  line-height: 1.62;
+
+  @include mobile {
+    font-size: 0.79rem;
+    line-height: 1.54;
+    color: rgba(244, 244, 244, 0.8);
+  }
 
   & + & {
-    margin-top: 1.15rem;
+    margin-top: 0.9rem;
   }
 
   strong {
@@ -520,134 +711,214 @@ h1 {
   }
 }
 
-// location, working hours & contact section below about
+// Location section: translucent dark-glass framing matching Echipa Noastra & Hero (no heavy opaque black box)
 .location-section {
   grid-area: location;
-  scroll-margin-top: $header-height;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  align-items: start;
-  gap: clamp(1.5rem, 4vw, 3.5rem);
-  padding: clamp(1.5rem, 4vw, 3.25rem);
-  background: $color-surface;
-  border: 1px solid $color-border;
-  border-radius: $radius-lg;
+  scroll-margin-top: calc(#{$header-height} + 22px);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 2.2vw, 1.45rem);
+  padding: clamp(1.25rem, 2.8vw, 1.85rem);
+  background: rgba(14, 14, 14, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba($color-accent, 0.18);
+  border-radius: 12px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-
-  @include tablet {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  overflow: hidden;
 
   @include mobile {
-    padding: clamp(1rem, 3.8vw, 1.35rem) clamp(0.65rem, 2.8vw, 1rem);
-    gap: 1.5rem;
+    padding: 1.05rem 0.85rem 1.05rem;
+    gap: 0.95rem;
   }
 }
 
-.location-section__info {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 2.5rem;
+// 1. Clean 2-column Working Hours & Contact Details with dynamic divider positioning
+.location-info-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  padding-bottom: clamp(1rem, 2.2vw, 1.35rem);
+  border-bottom: 1px solid rgba($color-accent, 0.16);
+
+  @media screen and (max-width: 768px) {
+    // Size first column to its actual content so the vertical divider never overlaps "Închis"
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  @container (max-width: 300px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
 }
 
 .info-block {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.45rem;
-}
+  align-items: flex-start;
+  gap: 0.32rem;
+  padding-right: clamp(0.75rem, 3.2cqi, 1.75rem);
+  min-width: 0;
 
-.info-block__title {
-  color: $color-text;
-  font-size: clamp(1.45rem, 1.2rem + 0.9vw, 2rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  margin-bottom: 0.5rem;
+  &--contact {
+    padding-right: 0;
+    padding-left: clamp(0.75rem, 3.2cqi, 1.75rem);
+    border-left: 1px solid rgba($color-accent, 0.22);
 
-  &--map {
-    text-align: left;
-    margin-bottom: 1.25rem;
-
-    @include tablet {
-      text-align: center;
+    @container (max-width: 300px) {
+      padding-left: 0;
+      padding-top: 0.85rem;
+      border-left: none;
+      border-top: 1px solid rgba($color-accent, 0.18);
     }
   }
 }
 
-.info-block__days {
-  color: $color-text;
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.info-block__hours {
+.info-block__title {
   color: $color-accent;
-  font-size: 1.15rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.info-block__closed {
-  color: $color-muted;
-  font-size: 0.85rem;
-  margin-top: 0.15rem;
-}
-
-.info-block__address {
-  color: rgba(244, 244, 244, 0.85);
-  font-size: 1rem;
-  line-height: 1.6;
-}
-
-.info-block__phone {
-  margin-top: 0.5rem;
-  color: $color-accent;
-  font-size: clamp(1.35rem, 1.15rem + 0.6vw, 1.65rem);
+  font-size: clamp(0.6rem, 2.9cqi, 0.9rem);
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: clamp(0.04em, 0.25cqi, 0.14em);
+  text-transform: uppercase;
+  margin: 0 0 0.15rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.info-block__value {
+  color: $color-text;
+  font-size: clamp(0.8rem, 3.9cqi, 1.16rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
   text-decoration: none;
   transition: color $transition-fast;
 
-  &:hover {
-    color: $color-accent-hover;
+  &--link {
+    &:hover {
+      color: $color-accent-hover;
+    }
   }
 }
 
-.info-block__email {
-  margin-top: 0.25rem;
+.info-block__sub {
   color: $color-muted;
-  font-size: 0.95rem;
+  font-size: clamp(0.62rem, 3.05cqi, 0.84rem);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  margin-top: 0.05rem;
+  white-space: nowrap;
   text-decoration: none;
-  transition: color $transition-fast;
 
-  &:hover {
-    color: $color-accent;
+  &--link {
+    transition: color $transition-fast;
+
+    &:hover {
+      color: $color-accent-hover;
+    }
   }
 }
 
-.location-section__map {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
+// 2. Media row: Unobstructed exterior photo + compact Google Map (50/50 on desktop, stacked on mobile)
+.location-media {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.85rem, 2vw, 1.25rem);
+  align-items: stretch;
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
 }
 
-.map-frame {
+.location-photo-frame {
   width: 100%;
-  height: 360px;
-  border-radius: $radius;
+  border-radius: 10px;
   overflow: hidden;
-  border: 1px solid $color-border;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba($color-accent, 0.24);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background: #141414;
+  min-height: 235px;
 
   @include tablet {
-    height: 320px;
+    min-height: 215px;
   }
 
   @include mobile {
-    height: 240px;
+    min-height: 0;
+  }
+}
+
+.location-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+
+  @include mobile {
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+}
+
+.location-map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.72rem 0.78rem 0.78rem;
+  background: rgba(18, 18, 18, 0.7);
+  border: 1px solid rgba($color-accent, 0.2);
+  border-radius: 10px;
+  min-width: 0;
+
+  @include mobile {
+    padding: 0.68rem 0.7rem 0.72rem;
+    gap: 0.5rem;
+  }
+}
+
+.location-map-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+}
+
+.location-map-card__title {
+  color: $color-accent;
+  font-size: clamp(0.72rem, 2.2vw, 0.84rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.location-map-card__sub {
+  color: $color-muted;
+  font-size: clamp(0.68rem, 2vw, 0.76rem);
+  font-weight: 500;
+}
+
+// Slim Google Map filling the right column evenly on desktop and staying compact on mobile
+.map-frame {
+  width: 100%;
+  flex: 1;
+  min-height: 195px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgba($color-accent, 0.22);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+
+  @include mobile {
+    flex: none;
+    height: 180px;
+    min-height: 180px;
   }
 
   iframe {
@@ -658,80 +929,65 @@ h1 {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cta-button {
-    transition: none;
-  }
-}
-
-// Google Review Invitation Card under map
+// 3. Minimalist Google Review bar matching the site's dark-bronze translucent theme
 .review-invite-card {
-  margin-top: 1.25rem;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  background: linear-gradient(145deg, rgba(30, 26, 22, 0.95) 0%, rgba(18, 18, 18, 0.98) 100%);
-  border: 1px solid $color-border;
-  border-radius: $radius-lg;
-  padding: clamp(1rem, 2.5vw, 1.25rem) clamp(1rem, 2.5vw, 1.5rem);
+  background: rgba(18, 18, 18, 0.7);
+  border: 1px solid rgba($color-accent, 0.2);
+  border-radius: 10px;
+  padding: 0.68rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  transition: border-color $transition-fast, transform $transition-fast, box-shadow $transition-fast;
+  gap: 0.75rem;
+  transition: border-color $transition-fast, background-color $transition-fast;
 
   &:hover {
-    border-color: rgba(179, 146, 104, 0.6);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 16px rgba(179, 146, 104, 0.15);
+    border-color: rgba($color-accent, 0.42);
+    background: rgba(22, 22, 22, 0.82);
   }
 
   @include mobile {
-    flex-direction: column;
+    padding: 0.65rem 0.75rem;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    justify-content: center;
     text-align: center;
-    padding: clamp(0.85rem, 3vw, 1.15rem) clamp(0.55rem, 2.2vw, 0.95rem);
-    gap: 0.85rem;
   }
 
   &__content {
     display: flex;
-    flex-direction: column;
-    gap: 0.32rem;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.65rem;
     min-width: 0;
-    flex: 1 1 180px;
+    flex: 1 1 auto;
 
     @include mobile {
-      align-items: center;
-      flex: 1 1 auto;
-      width: 100%;
+      justify-content: center;
+      gap: 0.25rem 0.5rem;
     }
   }
 
   &__stars {
-    display: flex;
-    gap: 3px;
-    color: #f5b041;
-    font-size: clamp(1rem, 3vw, 1.15rem);
+    display: inline-flex;
+    gap: 2px;
+    color: $color-accent;
+    font-size: 0.86rem;
     line-height: 1;
-    filter: drop-shadow(0 1px 3px rgba(245, 176, 65, 0.4));
+    flex-shrink: 0;
   }
 
   &__title {
-    font-size: clamp(0.92rem, 3.2vw, 1.05rem);
-    font-weight: 700;
-    color: $color-text;
+    font-size: clamp(0.78rem, 2.4vw, 0.88rem);
+    font-weight: 600;
+    color: rgba($color-text, 0.9);
     margin: 0;
-    letter-spacing: 0.02em;
-    line-height: 1.3;
-  }
-
-  &__text {
-    font-size: clamp(0.78rem, 2.7vw, 0.88rem);
-    color: $color-muted;
-    margin: 0;
-    line-height: 1.4;
+    letter-spacing: 0.01em;
+    line-height: 1.25;
   }
 
   &__btn {
@@ -739,20 +995,20 @@ h1 {
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    width: auto;
-    max-width: 100%;
-    gap: clamp(0.3rem, 1.1vw, 0.5rem);
-    background: linear-gradient(135deg, $color-accent 0%, color.adjust($color-accent, $lightness: -8%) 100%);
-    color: #121212;
+    gap: 0.42rem;
+    background: rgba($color-accent, 0.12);
+    border: 1px solid rgba($color-accent, 0.68);
+    color: $color-accent;
     font-weight: 700;
-    font-size: clamp(0.72rem, 2.3vw, 0.86rem);
-    padding: clamp(0.52rem, 1.8vw, 0.72rem) clamp(0.6rem, 1.8vw, 1.1rem);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0 0.95rem;
+    height: 34px;
     border-radius: $radius;
     text-decoration: none;
     white-space: nowrap;
     transition: all $transition-fast;
-    box-shadow: 0 4px 14px rgba(179, 146, 104, 0.3);
-    min-height: 38px;
     flex-shrink: 0;
 
     .review-btn-short {
@@ -761,44 +1017,136 @@ h1 {
 
     .google-icon {
       flex-shrink: 0;
-      width: clamp(14px, 3.5vw, 17px);
-      height: clamp(14px, 3.5vw, 17px);
+      width: 14px;
+      height: 14px;
     }
 
     .btn-arrow {
-      font-size: clamp(0.78rem, 2.3vw, 0.95rem);
+      font-size: 0.82rem;
       flex-shrink: 0;
       transition: transform $transition-fast;
     }
 
     &:hover {
-      background: linear-gradient(135deg, color.adjust($color-accent, $lightness: 5%) 0%, $color-accent 100%);
-      transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(179, 146, 104, 0.45);
-      color: #000;
+      background: $color-accent;
+      border-color: $color-accent;
+      color: $color-bg;
+      box-shadow: 0 4px 16px rgba($color-accent, 0.38);
+      transform: translateY(-1px);
 
       .btn-arrow {
-        transform: translateX(4px);
+        transform: translateX(3px);
       }
     }
 
     &:active {
-      transform: translateY(0);
+      transform: scale(0.97);
     }
 
     @include mobile {
-      width: 100%;
-      font-size: clamp(0.68rem, 2.6vw, 0.8rem);
-      padding: 0.55rem 0.5rem;
+      height: 32px;
+      padding: 0 0.88rem;
+      font-size: 0.7rem;
     }
 
-    @media screen and (max-width: 360px) {
+    @media screen and (max-width: 400px) {
       .review-btn-full {
         display: none;
       }
       .review-btn-short {
         display: inline;
       }
+    }
+  }
+}
+
+// Desktop-only editorial upgrade for the Location & Hours section (keeps mobile & tablet untouched)
+@media screen and (min-width: 901px) {
+  .location-section {
+    padding: 2.5rem 2.75rem 2.2rem;
+    gap: 2.15rem;
+    background: rgba(14, 14, 14, 0.36);
+  }
+
+  .location-info-grid {
+    padding-bottom: 1.95rem;
+  }
+
+  .info-block {
+    align-items: center;
+    text-align: center;
+    gap: 0.42rem;
+    padding: 0.25rem 2rem;
+
+    &--contact {
+      padding: 0.25rem 2rem;
+    }
+  }
+
+  .info-block__title {
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    margin-bottom: 0.2rem;
+  }
+
+  .info-block__value {
+    font-size: 1.42rem;
+    letter-spacing: 0.02em;
+  }
+
+  .info-block__sub {
+    font-size: 0.88rem;
+  }
+
+  .location-media {
+    gap: 1.75rem;
+  }
+
+  .location-photo-frame {
+    min-height: 315px;
+  }
+
+  .location-map-card {
+    min-height: 315px;
+    padding: 0.95rem 1.05rem 1.05rem;
+    gap: 0.7rem;
+  }
+
+  // Replace the long stretched bottom box with a clean centered editorial review row
+  .review-invite-card {
+    background: transparent;
+    border: none;
+    border-top: 1px solid rgba($color-accent, 0.16);
+    border-radius: 0;
+    padding: 1.6rem 0 0;
+    justify-content: center;
+    gap: 1.4rem;
+
+    &:hover {
+      background: transparent;
+      border-color: rgba($color-accent, 0.24);
+    }
+
+    &__content {
+      flex: 0 1 auto;
+      gap: 0.75rem;
+    }
+
+    &__stars {
+      font-size: 0.96rem;
+      gap: 3px;
+    }
+
+    &__title {
+      font-size: 0.94rem;
+    }
+
+    &__btn {
+      height: 38px;
+      padding: 0 1.3rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      letter-spacing: 0.07em;
     }
   }
 }

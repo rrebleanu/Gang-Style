@@ -14,10 +14,17 @@ export class FooterComponent {
   currentYear: number = new Date().getFullYear();
 
   scrollTo(sectionId: string): void {
-    if (typeof document !== 'undefined') {
-      setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
-      }, 50);
-    }
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    setTimeout(() => {
+      const target = document.getElementById(sectionId);
+      if (!target) return;
+      const navbar = document.querySelector('.navbar') as HTMLElement | null;
+      const navbarHeight = navbar ? navbar.getBoundingClientRect().height : 72;
+      const targetTop = Math.max(
+        0,
+        target.getBoundingClientRect().top + window.scrollY - navbarHeight - 22
+      );
+      window.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }, 60);
   }
 }

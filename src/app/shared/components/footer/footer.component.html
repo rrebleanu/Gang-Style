@@ -1,20 +1,33 @@
 <footer class="footer">
-  <div class="footer__brand">
-    <img src="/images/gangstyle.jpg" alt="Gang Style" class="footer__logo" />
-    <span class="footer__tagline">Barber Shop Giurgiu</span>
+  <div class="footer__inner">
+    <div class="footer__brand">
+      <img src="/images/gangstyle.jpg" alt="Gang Style" class="footer__logo" />
+      <span class="footer__tagline">Barber Shop Giurgiu</span>
+    </div>
+
+    <nav class="footer__links footer__links--primary" aria-label="Navigare footer">
+      <a routerLink="/" fragment="frizeri" (click)="scrollTo('frizeri')">Programări</a>
+      <span class="footer__dot" aria-hidden="true">&middot;</span>
+      <a routerLink="/" fragment="despre" (click)="scrollTo('despre')">Despre noi</a>
+      <span class="footer__dot" aria-hidden="true">&middot;</span>
+      <a routerLink="/" fragment="locatie" (click)="scrollTo('locatie')">Contact</a>
+      <span class="footer__dot" aria-hidden="true">&middot;</span>
+      <a
+        href="https://www.instagram.com/gangstyle_20?dlrf=aGl1anZnNWV4eG45"
+        target="_blank"
+        rel="noopener"
+        class="footer__social-link"
+      >Instagram</a>
+    </nav>
+
+    <nav class="footer__links footer__links--legal" aria-label="Informații legale">
+      <a routerLink="/termeni">Termeni și condiții</a>
+      <span class="footer__dot" aria-hidden="true">&middot;</span>
+      <a routerLink="/confidentialitate">Politică de confidențialitate</a>
+    </nav>
+
+    <p class="footer__copy">
+      &copy; {{ currentYear }} Gang Style &middot; Barber Shop Giurgiu
+    </p>
   </div>
-
-  <nav class="footer__links" aria-label="Navigare footer">
-    <a routerLink="/" fragment="frizeri" (click)="scrollTo('frizeri')">Programări online</a>
-    <a routerLink="/" fragment="despre" (click)="scrollTo('despre')">Despre noi</a>
-    <a routerLink="/" fragment="locatie" (click)="scrollTo('locatie')">Contact</a>
-  </nav>
-
-  <nav class="footer__links footer__links--social" aria-label="Rețele sociale">
-    <a href="https://www.instagram.com/gangstyle_20?dlrf=aGl1anZnNWV4eG45" target="_blank" rel="noopener">Instagram</a>
-  </nav>
-
-  <p class="footer__copy">
-    &copy; {{ currentYear }} Gang Style &middot; Barber Shop Giurgiu
-  </p>
 </footer>

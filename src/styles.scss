@@ -67,16 +67,16 @@ body::before {
   -webkit-backface-visibility: hidden;
 
   background:
-    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(179, 146, 104, 0.16), transparent 70%),
-    radial-gradient(ellipse at center, transparent 30%, rgba(8, 8, 8, 0.85) 100%),
-    linear-gradient(rgba(18, 18, 18, 0.80), rgba(18, 18, 18, 0.80)),
-    url('/images/caramida.jpg') center top / cover no-repeat;
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(179, 146, 104, 0.15), transparent 70%),
+    radial-gradient(ellipse at center, transparent 30%, rgba(8, 8, 8, 0.84) 100%),
+    linear-gradient(rgba(18, 18, 18, 0.74), rgba(18, 18, 18, 0.76)),
+    url('/images/caramida.jpg?v=5') center top / cover no-repeat;
 
   @media (max-width: 768px) {
     background:
-      radial-gradient(ellipse 85% 50% at 50% 0%, rgba(179, 146, 104, 0.22), transparent 70%),
+      radial-gradient(ellipse 85% 50% at 50% 0%, rgba(179, 146, 104, 0.18), transparent 70%),
       radial-gradient(ellipse at center, transparent 35%, rgba(8, 8, 8, 0.76) 100%),
-      linear-gradient(rgba(18, 18, 18, 0.65), rgba(18, 18, 18, 0.68)),
-      url('/images/caramida.jpg') center top / cover no-repeat;
+      linear-gradient(rgba(18, 18, 18, 0.62), rgba(18, 18, 18, 0.65)),
+      url('/images/caramida.jpg?v=5') center top / cover no-repeat;
   }
 }

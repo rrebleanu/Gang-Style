@@ -10,6 +10,13 @@ $color-accent: #b39268;
 $color-accent-hover: #c9a97d;
 $color-border: rgba(179, 146, 104, 0.25);
 
+// functional colors (subtle, elegant red for errors and critical actions)
+$color-danger: #c96868;
+$color-danger-hover: #b85c5c;
+$color-danger-bg: rgba(201, 104, 104, 0.12);
+$color-danger-border: rgba(201, 104, 104, 0.35);
+$color-danger-text: #d47878;
+
 // shapes and motion
 $radius: 4px;
 $radius-lg: 8px;

@@ -2,26 +2,28 @@
 @use 'mixins' as *;
 
 :host {
-  display: block;
+  display: flex;
   width: 100%;
+  height: 100%;
   min-width: 0;
 }
 
-// Compact Luxury Barber Card
+// Compact Luxury Barber Card (stretches evenly so both barber cards always share identical height)
 .card {
   width: 100%;
+  height: 100%;
   min-width: 0;
   padding: clamp(0.95rem, 1.8vw, 1.25rem);
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
   overflow: hidden;
-  background: rgba(20, 20, 20, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba($color-accent, 0.32);
-  border-radius: $radius-lg;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+  background: rgba(18, 18, 18, 0.74);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba($color-accent, 0.22);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   outline: none;
   transition:
     background-color $transition-fast,
@@ -29,18 +31,18 @@
     box-shadow $transition-fast,
     transform $transition-fast;
 
-  // Returning client: subtle gold accent glow
+  // Returning client: subtle gold accent border
   &--last-visit {
-    border-color: rgba($color-accent, 0.45);
-    background: rgba(22, 22, 22, 0.84);
+    border-color: rgba($color-accent, 0.4);
+    background: rgba(20, 20, 20, 0.82);
   }
 
   // Interactive hover & focus (both desktop & mobile tap)
   &:hover,
   &:focus-within {
-    border-color: rgba($color-accent, 0.55);
-    background: rgba(24, 24, 24, 0.92);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba($color-accent, 0.08);
+    border-color: rgba($color-accent, 0.48);
+    background: rgba(22, 22, 22, 0.88);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
     transform: translateY(-2px);
   }
 }
@@ -175,7 +177,12 @@
 
 .card__empty-gallery-btn {
   width: 100%;
+  flex: 1;
+  min-height: 132px;
   padding: 1.35rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: $radius;
   border: 1px dashed rgba($color-accent, 0.5);
   background: rgba($color-accent, 0.06);
@@ -192,6 +199,42 @@
     background: rgba($color-accent, 0.14);
     border-color: $color-accent;
   }
+}
+
+// Symmetrical empty-portfolio placeholder for visitors/clients when a barber has 0 photos
+.card__empty-portfolio {
+  width: 100%;
+  flex: 1;
+  min-height: 132px;
+  padding: 1.25rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: $radius;
+  border: 1px dashed rgba($color-accent, 0.25);
+  background: rgba(255, 255, 255, 0.02);
+  text-align: center;
+
+  @include mobile {
+    min-height: 108px;
+    padding: 1rem 0.75rem;
+  }
+}
+
+.card__empty-portfolio-icon {
+  width: 22px;
+  height: 22px;
+  color: rgba($color-accent, 0.65);
+}
+
+.card__empty-portfolio-text {
+  color: rgba($color-muted, 0.85);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 // 2. Haircut Showcase (Pristine 3-Column Portfolio Gallery)
@@ -211,14 +254,32 @@
   overflow: hidden;
   background: #141414;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   transition: border-color $transition-fast, transform $transition-fast, box-shadow $transition-fast;
+
+  &--draggable {
+    touch-action: pan-y;
+    cursor: grab;
+  }
+
+  &--dragging {
+    z-index: 5;
+    border-color: $color-accent-hover;
+    box-shadow: 0 0 0 2px $color-accent, 0 10px 24px rgba(0, 0, 0, 0.7);
+    transition: border-color $transition-fast, box-shadow $transition-fast;
+    cursor: grabbing;
+  }
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 25%;
+    object-position: center 40%;
     display: block;
+    pointer-events: none;
+    -webkit-user-drag: none;
     image-rendering: -webkit-optimize-contrast;
     image-rendering: crisp-edges;
     transform: translateZ(0);
@@ -245,10 +306,11 @@
   }
 }
 
-// 3. Primary Booking CTA Button (Hidden for staff)
+// 3. Primary Booking CTA Button (Pinned cleanly to card bottom for equal-height alignment)
 .card__cta-wrap {
   width: 100%;
-  margin-top: 0.15rem;
+  margin-top: auto;
+  padding-top: 0.15rem;
 }
 
 .card__cta {
@@ -345,31 +407,45 @@
   }
 }
 
-// 5. Lightbox modal for haircut portfolio & barber gallery studio
+// 5. Modern 3:4 Portrait Lightbox modal tailored for native iPhone haircut photos
 .lightbox {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  padding: 0.75rem;
+  padding: 1rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(5, 5, 5, 0.9);
-  backdrop-filter: blur(8px);
+  background: rgba(4, 4, 4, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  @include mobile {
+    padding: 0.85rem;
+  }
 }
 
+// Sleek portrait-proportioned dialog (medium-large on screen, never overwhelming)
 .lightbox__dialog {
-  width: 100%;
-  max-width: 680px;
-  max-height: 94vh;
-  background: #161616;
-  border: 1px solid rgba($color-accent, 0.35);
-  border-radius: $radius-lg;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+  width: min(92vw, 430px);
+  max-height: 92dvh;
+  background: #121212;
+  border: 1px solid rgba($color-accent, 0.3);
+  border-radius: 16px;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.88),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
   overflow-y: auto;
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
+
+  @include mobile {
+    width: 100%;
+    max-width: 390px;
+    max-height: 90dvh;
+    border-radius: 15px;
+  }
 }
 
 .lightbox__header {
@@ -497,32 +573,323 @@
   flex-shrink: 0;
 }
 
+// Fixed 3:4 portrait full-bleed stage (pixel-perfect for native iPhone 3:4 photos, zero black sidebars)
 .lightbox__stage {
   position: relative;
   width: 100%;
-  height: clamp(240px, 46vh, 420px);
-  flex-shrink: 0;
-  background: #0d0d0d;
+  aspect-ratio: 3 / 4;
+  max-height: 64vh;
+  flex: 0 0 auto;
+  background: #0a0a0a;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+
+  @include mobile {
+    max-height: 60dvh;
+  }
 
   &--editable {
     cursor: pointer;
   }
 }
 
+// Edge-to-edge full-bleed haircut showcase matching the 3:4 crop frame
 .lightbox__image {
-  max-width: 100%;
-  max-height: 100%;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 25%;
+  object-position: center center;
   display: block;
+}
+
+// Telegram-style full-photo crop stage with darkened outer mask & bright 3:4 draggable frame
+.lightbox__stage--cropping {
+  touch-action: none;
+  background: #080808;
+}
+
+.lightbox__crop-full {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+// Bright draggable 3:4 crop window; massive outer box-shadow dims everything outside the selection
+.telegram-crop-box {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62);
+  cursor: move;
+  touch-action: none;
+
+  .crop-grid-v,
+  .crop-grid-h {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.22);
+    pointer-events: none;
+  }
+
+  .crop-grid-v {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+
+    &--1 {
+      left: 33.333%;
+    }
+
+    &--2 {
+      left: 66.666%;
+    }
+  }
+
+  .crop-grid-h {
+    left: 0;
+    right: 0;
+    height: 1px;
+
+    &--1 {
+      top: 33.333%;
+    }
+
+    &--2 {
+      top: 66.666%;
+    }
+  }
+}
+
+// Crisp Telegram-style L-bracket corner handles with generous touch hit areas
+.crop-handle {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  z-index: 6;
+  touch-action: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: #ffffff;
+    border-style: solid;
+    border-width: 0;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+  }
+
+  &--nw {
+    top: -10px;
+    left: -10px;
+    cursor: nwse-resize;
+
+    &::after {
+      top: 8px;
+      left: 8px;
+      border-top-width: 2.5px;
+      border-left-width: 2.5px;
+    }
+  }
+
+  &--ne {
+    top: -10px;
+    right: -10px;
+    cursor: nesw-resize;
+
+    &::after {
+      top: 8px;
+      right: 8px;
+      border-top-width: 2.5px;
+      border-right-width: 2.5px;
+    }
+  }
+
+  &--sw {
+    bottom: -10px;
+    left: -10px;
+    cursor: nesw-resize;
+
+    &::after {
+      bottom: 8px;
+      left: 8px;
+      border-bottom-width: 2.5px;
+      border-left-width: 2.5px;
+    }
+  }
+
+  &--se {
+    bottom: -10px;
+    right: -10px;
+    cursor: nwse-resize;
+
+    &::after {
+      bottom: 8px;
+      right: 8px;
+      border-bottom-width: 2.5px;
+      border-right-width: 2.5px;
+    }
+  }
+}
+
+// Telegram-inspired minimalist floating pill dock below the photo stage
+.lightbox__dock-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 0.85rem;
+  background: #101010;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.tg-dock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+
+  &--crop {
+    width: 100%;
+    justify-content: space-between;
+    padding: 0.3rem 0.42rem 0.3rem 0.85rem;
+  }
+
+  &__icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  &__sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 0 0.15rem;
+  }
+
+  &__icon-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: rgba(244, 244, 244, 0.86);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color $transition-fast, color $transition-fast, transform $transition-fast;
+
+    svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    &:hover:not(:disabled),
+    &:active:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    &--accent {
+      color: $color-accent;
+
+      &:hover:not(:disabled),
+      &:active:not(:disabled) {
+        background: rgba($color-accent, 0.16);
+        color: $color-accent-hover;
+      }
+    }
+
+    &--danger {
+      color: #d47878;
+
+      &:hover:not(:disabled),
+      &:active:not(:disabled) {
+        background: rgba(201, 104, 104, 0.18);
+        color: #f87171;
+      }
+    }
+  }
+
+  &__text-btn {
+    border: none;
+    background: transparent;
+    color: rgba(244, 244, 244, 0.78);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.35rem 0.5rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color $transition-fast, background-color $transition-fast;
+
+    &:hover:not(:disabled) {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  &__confirm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32rem;
+    height: 32px;
+    padding: 0 0.9rem;
+    border: 1px solid rgba($color-accent, 0.75);
+    border-radius: 999px;
+    background: rgba($color-accent, 0.16);
+    color: $color-accent;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all $transition-fast;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    &:hover:not(:disabled),
+    &:active:not(:disabled) {
+      background: $color-accent;
+      border-color: $color-accent;
+      color: #121212;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
 }
 
 .lightbox__action-hint-pill {
@@ -556,31 +923,35 @@
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: 1px solid rgba($color-accent, 0.6);
-  background: rgba(18, 18, 18, 0.82);
-  color: $color-accent;
-  font-size: 1.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(10, 10, 10, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 1.35rem;
   line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color $transition-fast, color $transition-fast;
+  transition: background-color $transition-fast, border-color $transition-fast, color $transition-fast, transform $transition-fast;
 
   &:hover {
-    background: $color-accent;
-    color: $color-bg;
+    background: rgba($color-accent, 0.92);
+    border-color: $color-accent;
+    color: #111111;
+    transform: translateY(-50%) scale(1.06);
   }
 
   &--prev {
-    left: 0.55rem;
+    left: 0.65rem;
   }
 
   &--next {
-    right: 0.55rem;
+    right: 0.65rem;
   }
 }
 
@@ -657,6 +1028,16 @@
   &--center {
     justify-content: center;
   }
+
+  // Always lock browser touch scroll on the thumbnail bar in edit mode so drag-to-switch starts immediately
+  &--editable,
+  &--dragging {
+    touch-action: none;
+    scroll-behavior: auto;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
 }
 
 .lightbox__thumb {
@@ -671,7 +1052,10 @@
   background: #1a1a1a;
   cursor: pointer;
   opacity: 0.6;
-  transition: opacity $transition-fast, border-color $transition-fast, transform $transition-fast;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: opacity $transition-fast, border-color $transition-fast, transform $transition-fast, box-shadow $transition-fast;
 
   &--featured {
     border-color: rgba($color-accent, 0.32);
@@ -686,11 +1070,30 @@
     transform: translateY(-2px);
   }
 
-  img {
+  // Instant drag-to-reorder enabled in edit mode (prevents browser scroll/context-menu interception)
+  &--draggable {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  // Elevated active drag visual while moving thumbnail into a new slot (no transform transition lag)
+  &--dragging {
+    opacity: 1;
+    z-index: 6;
+    border-color: $color-accent-hover;
+    box-shadow: 0 0 0 2px $color-accent, 0 8px 22px rgba($color-accent, 0.45);
+    transition: opacity $transition-fast, border-color $transition-fast, box-shadow $transition-fast;
+    cursor: grabbing;
+  }
+
+  .lightbox__thumb-img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
     display: block;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    pointer-events: none;
   }
 
   &--add {
@@ -923,15 +1326,29 @@
     color: $color-accent;
   }
 
-  &.gallery-action-pill--danger {
-    background: rgba(#ef4444, 0.1);
-    color: #fca5a5;
-    border-color: rgba(#ef4444, 0.38);
+  &.gallery-action-pill--accent {
+    background: rgba($color-accent, 0.12);
+    color: $color-accent;
+    border-color: rgba($color-accent, 0.52);
 
     &:hover,
     &:active {
-      background: rgba(#ef4444, 0.22);
-      border-color: #ef4444;
+      background: $color-accent;
+      border-color: $color-accent;
+      color: #121212;
+    }
+  }
+
+  &.gallery-action-pill--danger {
+    // Muted luxury red styling for danger action pill
+    background: rgba(#c96868, 0.12);
+    color: #d47878;
+    border-color: rgba(#c96868, 0.35);
+
+    &:hover,
+    &:active {
+      background: rgba(#c96868, 0.24);
+      border-color: #c96868;
       color: #ffffff;
     }
   }

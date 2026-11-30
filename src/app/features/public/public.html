@@ -1,6 +1,6 @@
 <main class="home">
-<!-- Marketing-->
-  <section class="hero">
+  <!-- Open editorial hero directly on the signature brick wall -->
+  <section class="hero" aria-label="Prezentare Gang Style Barber Shop Giurgiu">
     <img src="/images/gangstyle.jpg" alt="Gang Style Logo" class="brand-logo" />
 
     <h1>
@@ -9,32 +9,72 @@
       <span class="hero-title__brand highlight">Gang Style</span>
     </h1>
 
-    <p class="subtitle">EXPERIENTA SI CALITATE IN STYLING</p>
+    <p class="subtitle">Experiență de top și calitate</p>
   </section>
 
-  <section class="salon-photo">
-    <img src="/images/salon3.jpg" alt="Salon interior" class="salon-image" />
+  <!-- Autoplay salon showcase carousel with clean caption underneath -->
+  <section class="salon-photo" aria-label="Galerie interior salon Gang Style">
+    <div
+      class="salon-image-frame"
+      (mouseenter)="stopAutoSlide()"
+      (mouseleave)="startAutoSlide()"
+      (touchstart)="onHeroTouchStart($event)"
+      (touchend)="onHeroTouchEnd($event)"
+    >
+      <div class="salon-carousel">
+        @for (slide of heroSlides; track slide.src; let idx = $index) {
+          <img
+            [src]="slide.src"
+            [alt]="slide.alt"
+            class="salon-image"
+            [class.salon-image--active]="idx === activeSlideIndex()"
+            [style.object-position]="slide.position"
+            [attr.fetchpriority]="idx === 0 ? 'high' : null"
+            [attr.loading]="idx === 0 ? null : 'eager'"
+            draggable="false"
+          />
+        }
+
+        <button
+          type="button"
+          class="salon-carousel__nav salon-carousel__nav--prev"
+          aria-label="Imaginea anterioară"
+          (click)="stepSlide(-1)"
+        >
+          &#8249;
+        </button>
+        <button
+          type="button"
+          class="salon-carousel__nav salon-carousel__nav--next"
+          aria-label="Imaginea următoare"
+          (click)="stepSlide(1)"
+        >
+          &#8250;
+        </button>
+
+        <div class="salon-carousel__dots" role="tablist" aria-label="Selectează fotografia salonului">
+          @for (slide of heroSlides; track slide.src; let idx = $index) {
+            <button
+              type="button"
+              class="salon-carousel__dot"
+              [class.salon-carousel__dot--active]="idx === activeSlideIndex()"
+              [attr.aria-label]="'Fotografia ' + (idx + 1)"
+              [attr.aria-selected]="idx === activeSlideIndex()"
+              (click)="goToSlide(idx)"
+            ></button>
+          }
+        </div>
+      </div>
+    </div>
+
     <p class="photo-caption">Atmosferă modernă și confortabilă</p>
-
-    @if (!isStaff()) {
-      <button type="button" class="cta-button" (click)="team.scrollIntoView({ behavior: 'smooth' })">
-        <span>PROGRAMEAZĂ-TE ACUM</span>
-        <span class="cta-button__arrow" aria-hidden="true">&darr;</span>
-      </button>
-    }
   </section>
 
-  <!-- Delimitare vizuală între marketing și echipa noastră -->
+  <!-- Visual divider between marketing hero and team section -->
   <div class="section-divider section-divider--top" aria-hidden="true">
     <span class="section-divider__line"></span>
-    <span class="section-divider__scissors">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="6" cy="6" r="3"></circle>
-        <circle cx="6" cy="18" r="3"></circle>
-        <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
-        <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
-        <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
-      </svg>
+    <span class="section-divider__emblem">
+      <img src="/images/scissors-comb-gold.png" alt="" class="section-divider__icon" width="32" height="32" />
     </span>
     <span class="section-divider__line"></span>
   </div>
@@ -68,19 +108,21 @@
         }
       }
     </div>
+
+    @if (!authService.isLoggedIn() && lastVisitBarberId()) {
+      <div class="team__forget-wrap">
+        <button type="button" class="team__forget-btn" (click)="forgetLastBarber()">
+          Nu mă mai ține minte
+        </button>
+      </div>
+    }
   </section>
 
-  <!-- Delimitare vizuală între echipa noastră și despre noi -->
+  <!-- Visual divider between team section and about banner -->
   <div class="section-divider section-divider--middle" aria-hidden="true">
     <span class="section-divider__line"></span>
-    <span class="section-divider__scissors">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="6" cy="6" r="3"></circle>
-        <circle cx="6" cy="18" r="3"></circle>
-        <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
-        <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
-        <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
-      </svg>
+    <span class="section-divider__emblem">
+      <img src="/images/scissors-comb-gold.png" alt="" class="section-divider__icon" width="32" height="32" />
     </span>
     <span class="section-divider__line"></span>
   </div>
@@ -96,7 +138,7 @@
 
       <p class="about-banner__text">
         Fondat în 2020 în Giurgiu, <strong>Gang Style</strong> a pornit cu ambiția clară de a schimba
-        modul în care arată și se simte o frizerie dedicată exclusiv bărbaților. Nu suntem doar un
+        modul în care arată și se simte o frizerie moderna. Nu suntem doar un
         loc în care vii pentru un tuns sau îngrijirea bărbii, ci o experiență completă — atmosferă
         relaxată, vibe bun, discuții ca între prieteni și aceeași atenție la detalii la fiecare
         vizită.
@@ -104,81 +146,86 @@
     </div>
   </section>
 
-  <!-- Delimitare vizuală între despre noi și locație/contact -->
+  <!-- Visual divider between about banner and location / contact -->
   <div class="section-divider section-divider--bottom" aria-hidden="true">
     <span class="section-divider__line"></span>
-    <span class="section-divider__scissors">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="6" cy="6" r="3"></circle>
-        <circle cx="6" cy="18" r="3"></circle>
-        <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
-        <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
-        <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
-      </svg>
+    <span class="section-divider__emblem">
+      <img src="/images/scissors-comb-gold.png" alt="" class="section-divider__icon" width="32" height="32" />
     </span>
     <span class="section-divider__line"></span>
   </div>
 
-  <!-- Working hours, contact & map -->
+  <!-- Working hours, contact, exterior storefront photo, compact map & Google review -->
   <section id="locatie" class="location-section" aria-label="Program, date de contact și locație">
-    <div class="location-section__info">
+    <!-- 1. Symmetrical 2-column working hours & contact info (3 aligned rows per column) -->
+    <div class="location-info-grid">
       <div class="info-block">
         <h2 class="info-block__title">Program De Lucru</h2>
-        <p class="info-block__days">Luni – Vineri</p>
-        <p class="info-block__hours">10:00 – 18:00</p>
-        <p class="info-block__closed">Sâmbătă &amp; Duminică: Închis</p>
+        <p class="info-block__value">L–V: 10:00 – 18:00</p>
+        <p class="info-block__sub">Sâmbătă &amp; Duminică: Închis</p>
       </div>
 
-      <div class="info-block">
+      <div class="info-block info-block--contact">
         <h2 class="info-block__title">Date De Contact</h2>
-        <p class="info-block__address">
-          Strada Negru-Vodă, Bl. 120G, Parter,<br />
-          Giurgiu, România
-        </p>
-        <a href="tel:+40736409449" class="info-block__phone">0736 409 449</a>
-        <a href="mailto:contact@gangstyle.ro" class="info-block__email">contact&#64;gangstyle.ro</a>
+        <a href="tel:+40736409449" class="info-block__value info-block__value--link">0736 409 449</a>
+        <a href="mailto:contact@gangstyle.ro" class="info-block__sub info-block__sub--link">contact&#64;gangstyle.ro</a>
       </div>
     </div>
 
-    <div class="location-section__map">
-      <h2 class="info-block__title info-block__title--map">Ne Găsești Aici</h2>
-      <div class="map-frame">
-        <iframe
-          title="Locația GangStyle Barber Shop Giurgiu pe Google Maps"
-          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1800.0!2d25.9688435!3d43.9014511!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x40ae6700119e4db9%3A0xb7b1f4d8f876120f!2sGangStyle!5e0!3m2!1sro!2sro!4v1731250000000!5m2!1sro!2sro"
+    <!-- 2. Unobstructed exterior photo + compact Google Map (side-by-side on desktop, stacked on mobile) -->
+    <div class="location-media">
+      <div class="location-photo-frame">
+        <img
+          src="/images/exterior.jpg"
+          alt="Exterior Gang Style Barber Shop Giurgiu"
+          class="location-photo"
           loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-          allowfullscreen
-        ></iframe>
+        />
       </div>
 
-      <!-- Google Review Invitation Card -->
-      <div class="review-invite-card">
-        <div class="review-invite-card__content">
-          <div class="review-invite-card__stars" aria-hidden="true">
-            <span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span>
-          </div>
-          <h3 class="review-invite-card__title">Îți place atmosfera de la noi?</h3>
-          <p class="review-invite-card__text">Părerea ta contează enorm.</p>
+      <div class="location-map-card">
+        <div class="location-map-card__head">
+          <h2 class="location-map-card__title">Ne Găsești Aici</h2>
+          <span class="location-map-card__sub">Str. Negru-Vodă, Bl. 120G &middot; Giurgiu</span>
         </div>
-        <a
-          href="https://search.google.com/local/writereview?placeid=ChIJvU2eEQBnrkARDxJ2-Nj0sbc"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="review-invite-card__btn"
-          title="Deschide Google Maps pentru a lăsa o recenzie"
-        >
-          <svg class="google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"/>
-            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/>
-            <path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.3 0 15.1c0 2.8.7 5.4 1.9 7.8l3.7-2.9c-.2-.7-.4-1.5-.4-2.3z"/>
-            <path fill="#34A853" d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 16.5C3.7 20.2 7.5 23.5 12 23.5z"/>
-          </svg>
-          <span class="review-btn-full">Lasă-ne o recenzie pe Google</span>
-          <span class="review-btn-short">Recenzie Google</span>
-          <span class="btn-arrow" aria-hidden="true">&rarr;</span>
-        </a>
+
+        <div class="map-frame">
+          <iframe
+            title="Locația GangStyle Barber Shop Giurgiu pe Google Maps"
+            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1800.0!2d25.9688435!3d43.9014511!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x40ae6700119e4db9%3A0xb7b1f4d8f876120f!2sGangStyle!5e0!3m2!1sro!2sro!4v1731250000000!5m2!1sro!2sro"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen
+          ></iframe>
+        </div>
       </div>
+    </div>
+
+    <!-- 3. Minimalist Google Review bar matching the dark-bronze theme -->
+    <div class="review-invite-card">
+      <div class="review-invite-card__content">
+        <div class="review-invite-card__stars" aria-hidden="true">
+          <span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span>
+        </div>
+        <h3 class="review-invite-card__title">Îți place atmosfera de la noi?</h3>
+      </div>
+      <a
+        href="https://search.google.com/local/writereview?placeid=ChIJvU2eEQBnrkARDxJ2-Nj0sbc"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="review-invite-card__btn"
+        title="Deschide Google Maps pentru a lăsa o recenzie"
+      >
+        <svg class="google-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"/>
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/>
+          <path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.3 0 15.1c0 2.8.7 5.4 1.9 7.8l3.7-2.9c-.2-.7-.4-1.5-.4-2.3z"/>
+          <path fill="#34A853" d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 16.5C3.7 20.2 7.5 23.5 12 23.5z"/>
+        </svg>
+        <span class="review-btn-full">Lasă o recenzie Google</span>
+        <span class="review-btn-short">Recenzie Google</span>
+        <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+      </a>
     </div>
   </section>
 </main>

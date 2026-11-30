@@ -1,35 +1,61 @@
 <nav class="navbar" [class.navbar--open]="menuOpen()" aria-label="Navigare principală">
-  <!-- Logo (navighează la Home) -->
-  <a routerLink="/" class="logo" (click)="closeMenu()">
+  <!-- Brand logo (navigates to Home & scrolls cleanly to top) -->
+  <a routerLink="/" class="logo" (click)="scrollToTop($event)">
     <span class="logo-title">GANG STYLE</span>
     <span class="logo-subtitle">EST 2020</span>
   </a>
 
-  <!-- Right-side mobile controls: quick account/dashboard pill + hamburger button -->
+  <!-- Compact bar controls visible on tablet portrait & mobile (<= 860px) -->
   <div class="mobile-bar-controls">
     @if (authService.currentUser(); as user) {
       <a
         [routerLink]="authService.isAdmin(user) ? '/admin' : '/dashboard'"
-        class="mobile-account-pill mobile-account-pill--logged"
+        class="nav-pill nav-pill--account nav-pill--logged nav-pill--compact"
         routerLinkActive="active"
         (click)="closeMenu()"
       >
+        <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
         <span class="pill-long">{{ getAccountLabel(user.role) }}</span>
         <span class="pill-short">{{ getShortAccountLabel(user.role) }}</span>
       </a>
     } @else {
       <a
         routerLink="/login"
-        class="mobile-account-pill"
+        class="nav-pill nav-pill--account nav-pill--compact"
         routerLinkActive="active"
         (click)="closeMenu()"
       >
+        <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
         <span class="pill-long">Contul Meu</span>
         <span class="pill-short">Cont</span>
       </a>
     }
 
-    <!-- Buton hamburger (vizibil doar pe mobil) -->
+    <!-- Tablet-portrait quick booking CTA pill (540px - 860px) -->
+    @if (!isBarber()) {
+      <a
+        routerLink="/"
+        fragment="frizeri"
+        class="nav-pill nav-pill--cta nav-pill--compact tablet-only-pill"
+        (click)="scrollTo('frizeri', $event)"
+      >
+        <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Programare</span>
+      </a>
+    }
+
+    <!-- Hamburger toggle button (<= 860px) -->
     <button
       type="button"
       class="hamburger"
@@ -44,52 +70,94 @@
     </button>
   </div>
 
-  <!-- Meniu: orizontal pe desktop, panou vertical pe mobil -->
+  <!-- Navigation links & action pills: horizontal on desktop, slide-down drawer on mobile/tablet -->
   <div id="main-menu" class="menu">
     <ul class="nav-links">
       <li>
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="scrollToTop($event)">
           Acasă
         </a>
       </li>
       <li>
-        <a routerLink="/" fragment="despre" (click)="scrollTo('despre')">
+        <a routerLink="/" fragment="despre" (click)="scrollTo('despre', $event)">
           Despre noi
         </a>
       </li>
       <li>
-        <a routerLink="/" fragment="frizeri" (click)="scrollTo('frizeri')">
+        <a routerLink="/" fragment="frizeri" (click)="scrollTo('frizeri', $event)">
           Echipa
         </a>
       </li>
       <li>
-        <a routerLink="/" fragment="locatie" (click)="scrollTo('locatie')">
+        <a routerLink="/" fragment="locatie" (click)="scrollTo('locatie', $event)">
           Contact
         </a>
       </li>
     </ul>
 
-    <!-- Right actions -->
-    <div class="nav-actions">
+    <!-- Right-side slim dark-gold pill actions -->
+    <div class="nav-actions" [class.nav-actions--guest]="!authService.currentUser()">
       @if (authService.currentUser(); as user) {
         <a
           [routerLink]="authService.isAdmin(user) ? '/admin' : '/dashboard'"
-          class="nav-login nav-user-link desktop-only"
+          class="nav-pill nav-pill--account nav-pill--logged desktop-only"
           routerLinkActive="active"
           (click)="closeMenu()"
         >
-          {{ getAccountLabel(user.role) }}
+          <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>{{ getAccountLabel(user.role) }}</span>
         </a>
-        <button type="button" class="nav-login nav-logout" (click)="logout()">
-          Ieșire
-        </button>
       } @else {
-        <a routerLink="/login" class="nav-login" routerLinkActive="active" (click)="closeMenu()">
-          Contul Meu
+        <a
+          routerLink="/login"
+          class="nav-pill nav-pill--account desktop-only"
+          routerLinkActive="active"
+          (click)="closeMenu()"
+        >
+          <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>Contul Meu</span>
         </a>
       }
+
       @if (!isBarber()) {
-        <a routerLink="/" fragment="frizeri" class="nav-btn" (click)="scrollTo('frizeri')">Programare</a>
+        <a
+          routerLink="/"
+          fragment="frizeri"
+          class="nav-pill nav-pill--cta drawer-booking-cta"
+          (click)="scrollTo('frizeri', $event)"
+        >
+          <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>Programare</span>
+        </a>
+      }
+
+      @if (authService.currentUser()) {
+        <!-- Discreet circular logout icon on desktop; full slim button inside mobile/tablet drawer -->
+        <button
+          type="button"
+          class="nav-logout-btn"
+          title="Ieșire din cont"
+          aria-label="Ieșire din cont"
+          (click)="logout()"
+        >
+          <svg class="logout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span class="logout-label">Ieșire din cont</span>
+        </button>
       }
     </div>
   </div>

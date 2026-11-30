@@ -13,7 +13,6 @@ public class AppointmentResponseDto {
     private String id;
     private String barberSlug;
     private String barberName;
-    private String barberPhotoUrl;
 
     private String serviceId;
     private String serviceName;
@@ -54,7 +53,6 @@ public class AppointmentResponseDto {
         dto.setId(appointment.getId());
         dto.setBarberSlug(appointment.getBarberSlug());
         dto.setBarberName(appointment.getBarberName());
-        dto.setBarberPhotoUrl(appointment.getBarberPhotoUrl());
         dto.setServiceId(appointment.getServiceId());
         dto.setServiceName(appointment.getServiceName());
         dto.setDurationMinutes(appointment.getDurationMinutes());
@@ -89,9 +87,6 @@ public class AppointmentResponseDto {
 
     public String getBarberName() { return barberName; }
     public void setBarberName(String barberName) { this.barberName = barberName; }
-
-    public String getBarberPhotoUrl() { return barberPhotoUrl; }
-    public void setBarberPhotoUrl(String barberPhotoUrl) { this.barberPhotoUrl = barberPhotoUrl; }
 
     public String getServiceId() { return serviceId; }
     public void setServiceId(String serviceId) { this.serviceId = serviceId; }

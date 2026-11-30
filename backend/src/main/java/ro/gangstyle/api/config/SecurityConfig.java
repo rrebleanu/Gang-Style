@@ -2,12 +2,14 @@ package ro.gangstyle.api.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -24,19 +26,30 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import ro.gangstyle.api.dto.ApiErrorResponse;
 import ro.gangstyle.api.security.JwtAuthenticationFilter;
 
+import java.util.Arrays;
 import java.util.List;
 
 // Spring Security configuration with stateless JWT authentication and role-based access control.
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper;
+    private final List<String> allowedOriginPatterns;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, ObjectMapper objectMapper) {
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            ObjectMapper objectMapper,
+            @Value("${gangstyle.cors.allowed-origins:http://localhost:4200,http://127.0.0.1:4200,http://192.168.*:4200,http://10.*:4200,https://gangstyle.ro,https://www.gangstyle.ro}") String allowedOriginsCsv) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.objectMapper = objectMapper;
+        // Parse comma-separated CORS origins from configuration/environment variable
+        this.allowedOriginPatterns = Arrays.stream(allowedOriginsCsv.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
     }
 
     @Bean
@@ -69,17 +82,20 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/auth/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/2fa/verify", "/auth/2fa/verify").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/barbers/**").permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/api/barbers/**").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/barbers/*/phone").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/barbers/**").hasAnyRole("BARBER", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/services/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/availability/**", "/availability/**").permitAll()
                         // Level 2: Authenticated user operations (appointments CRUD & personal history)
                         .requestMatchers(HttpMethod.GET, "/api/appointments/my").hasAnyRole("CLIENT", "BARBER", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/appointments/barber/**").hasAnyRole("BARBER", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/appointments").hasAnyRole("BARBER", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/appointments/*").hasAnyRole("CLIENT", "BARBER", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/appointments/*").hasAnyRole("CLIENT", "BARBER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/appointments/*/status").hasAnyRole("BARBER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/appointments/*/cancel").hasAnyRole("CLIENT", "BARBER", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/appointments/*").hasAnyRole("CLIENT", "BARBER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/appointments").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/appointments/**").permitAll()
                         // 2FA configuration restricted to fully authenticated accounts
                         .requestMatchers("/api/auth/2fa/**", "/auth/2fa/**").hasAnyRole("CLIENT", "BARBER", "ADMIN")
                         // Level 3: Staff & Admin elevated endpoints
@@ -131,12 +147,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of(
-                "http://localhost:4200",
-                "http://127.0.0.1:4200",
-                "http://192.168.*:4200",
-                "http://10.*:4200"
-        ));
+        // Apply externalized origin whitelist (dev localhost/LAN + production gangstyle.ro)
+        config.setAllowedOriginPatterns(allowedOriginPatterns);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

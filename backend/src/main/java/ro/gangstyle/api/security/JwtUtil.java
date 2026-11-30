@@ -6,40 +6,44 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import ro.gangstyle.api.model.RevokedToken;
 import ro.gangstyle.api.model.User;
+import ro.gangstyle.api.repository.RevokedTokenRepository;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.util.Date;
+import java.util.HexFormat;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Utility for generating, parsing, and validating JSON Web Tokens.
+// Generates, validates, and persistently revokes JWTs (MongoDB + fast RAM cache).
 @Component
 public class JwtUtil {
 
-    private static final long PRE_AUTH_EXPIRATION_MS = 300_000L; // 5 minutes for 2FA verification
+    private static final long PRE_AUTH_EXPIRATION_MS = 300_000L; // 5 min window for 2FA code entry
 
     private final SecretKey key;
     private final long expirationMs;
-    private final Set<String> invalidatedTokens = ConcurrentHashMap.newKeySet();
+    private final RevokedTokenRepository revokedTokenRepository;
+    private final Set<String> revokedCache = ConcurrentHashMap.newKeySet();
 
     public JwtUtil(
             @Value("${gangstyle.jwt.secret}") String secret,
-            @Value("${gangstyle.jwt.expiration-ms:2592000000}") long expirationMs) {
+            @Value("${gangstyle.jwt.expiration-ms:7200000}") long expirationMs,
+            RevokedTokenRepository revokedTokenRepository) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expirationMs = expirationMs;
+        this.revokedTokenRepository = revokedTokenRepository;
     }
 
-    // Creates a full signed JWT containing user email as subject and role as claim.
+    // Signs a short-lived JWT strictly bounded by configured expirationMs (no 30-day privilege override).
     public String generateToken(User user) {
         Date now = new Date();
-        long tokenDuration = expirationMs;
-        // Specifically keep barber and admin sessions active for at least 30 days (1 month)
-        if (user.getRole() != null && (user.getRole().toUpperCase().contains("BARBER") || user.getRole().toUpperCase().contains("ADMIN"))) {
-            tokenDuration = Math.max(tokenDuration, 30L * 24 * 60 * 60 * 1000L); // 2,592,000,000 ms (30 days)
-        }
-        Date expiryDate = new Date(now.getTime() + tokenDuration);
+        Date expiryDate = new Date(now.getTime() + expirationMs);
 
         return Jwts.builder()
                 .subject(user.getEmail())
@@ -50,6 +54,10 @@ public class JwtUtil {
                 .expiration(expiryDate)
                 .signWith(key)
                 .compact();
+    }
+
+    public long getExpirationSeconds() {
+        return Math.max(60L, expirationMs / 1000L);
     }
 
     // Creates a temporary pre-authentication token for users who still need to verify their 2FA code.
@@ -88,23 +96,51 @@ public class JwtUtil {
         }
     }
 
-    // Marks a token as revoked on logout or after 2FA exchange.
+    // Revokes token in RAM + MongoDB (stored as SHA-256 hash, auto-cleaned on expiry).
     public void invalidateToken(String token) {
-        if (token != null && !token.isBlank()) {
-            invalidatedTokens.add(token.trim());
+        if (token == null || token.isBlank()) {
+            return;
         }
+        String hash = sha256(token.trim());
+        revokedCache.add(hash);
+
+        Instant expiresAt = Instant.now().plusMillis(expirationMs);
+        try {
+            Date exp = getClaims(token.trim()).getExpiration();
+            if (exp != null) {
+                expiresAt = exp.toInstant();
+            }
+        } catch (JwtException | IllegalArgumentException ignored) {
+            // Token already invalid/expired; default TTL still cleans it up
+        }
+        revokedTokenRepository.save(new RevokedToken(hash, expiresAt));
     }
 
-    // Validates cryptographic signature, expiration date, and revocation state.
+    // Verifies signature, expiration, and persistent MongoDB revocation list.
     public boolean validateToken(String token) {
-        if (token == null || invalidatedTokens.contains(token.trim())) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        String clean = token.trim();
+        String hash = sha256(clean);
+        if (revokedCache.contains(hash) || revokedTokenRepository.existsById(hash)) {
+            revokedCache.add(hash);
             return false;
         }
         try {
-            Claims claims = getClaims(token);
+            Claims claims = getClaims(clean);
             return !claims.getExpiration().before(new Date());
         } catch (JwtException | IllegalArgumentException ex) {
             return false;
+        }
+    }
+
+    private String sha256(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
         }
     }
 

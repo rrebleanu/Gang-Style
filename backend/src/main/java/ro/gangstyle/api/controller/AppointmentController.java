@@ -1,8 +1,10 @@
 package ro.gangstyle.api.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
@@ -10,6 +12,7 @@ import ro.gangstyle.api.dto.AppointmentRequestDto;
 import ro.gangstyle.api.dto.AppointmentResponseDto;
 import ro.gangstyle.api.dto.AppointmentStatusUpdateDto;
 import ro.gangstyle.api.dto.AppointmentUpdateDto;
+import ro.gangstyle.api.security.ApiRateLimiter;
 import ro.gangstyle.api.service.AppointmentService;
 
 import java.util.List;
@@ -23,59 +26,99 @@ import java.util.List;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+    private final ApiRateLimiter apiRateLimiter;
 
-    public AppointmentController(AppointmentService appointmentService) {
+    public AppointmentController(AppointmentService appointmentService, ApiRateLimiter apiRateLimiter) {
         this.appointmentService = appointmentService;
+        this.apiRateLimiter = apiRateLimiter;
     }
 
     /**
      * POST /api/appointments
      * Creates a new appointment after validating barber availability, duration, and business rules.
+     *
+     * Security: Public/client bookings are rate-limited per IP (default: 5 requests / 10 min)
+     * to prevent automated spam from blocking the salon calendar. Authenticated staff (BARBER/ADMIN)
+     * are exempt so phone bookings can be entered without friction.
      */
     @PostMapping
     public ResponseEntity<AppointmentResponseDto> createAppointment(
             @Valid @RequestBody AppointmentRequestDto request,
-            Authentication authentication) {
+            Authentication authentication,
+            HttpServletRequest httpRequest) {
 
         String authenticatedEmail = extractEmail(authentication);
-        AppointmentResponseDto created = appointmentService.createAppointment(request, authenticatedEmail);
+        boolean isStaff = hasStaffAuthority(authentication);
+
+        if (!isStaff) {
+            String clientIp = apiRateLimiter.extractClientIp(httpRequest);
+            apiRateLimiter.checkAndRecordBooking(clientIp);
+        }
+
+        AppointmentResponseDto created = appointmentService.createAppointment(request, authenticatedEmail, isStaff);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     /**
      * GET /api/appointments/my
-     * Returns all appointments associated with the currently authenticated user.
+     * Returns all appointments belonging to the currently authenticated user.
+     *
+     * Security (Anti-IDOR): Intentionally does NOT accept any client-supplied email or phone
+     * query parameter. Both identity and registered phone number are resolved exclusively
+     * server-side from the verified JWT Authentication principal and the database user record.
      */
     @GetMapping("/my")
-    public ResponseEntity<List<AppointmentResponseDto>> getMyAppointments(
-            @RequestParam(required = false) String phone,
-            Authentication authentication) {
-
+    public ResponseEntity<List<AppointmentResponseDto>> getMyAppointments(Authentication authentication) {
         String authenticatedEmail = extractEmail(authentication);
-        List<AppointmentResponseDto> appointments = appointmentService.getMyAppointments(authenticatedEmail, phone);
+        List<AppointmentResponseDto> appointments = appointmentService.getMyAppointments(authenticatedEmail);
         return ResponseEntity.ok(appointments);
     }
 
     /**
      * GET /api/appointments
      * Lists appointments filtered optionally by barber slug and/or ISO date (YYYY-MM-DD).
+     *
+     * Security (Barber Chair Isolation): ROLE_ADMIN can view all barbers' schedules, whereas
+     * a ROLE_BARBER is strictly scoped to their own barber slug and cannot query another barber's agenda.
      */
     @GetMapping
     public ResponseEntity<List<AppointmentResponseDto>> getAppointments(
             @RequestParam(required = false) String barber,
-            @RequestParam(required = false) String date) {
+            @RequestParam(required = false) String date,
+            Authentication authentication) {
 
-        return ResponseEntity.ok(appointmentService.getAppointments(barber, date));
+        String effectiveBarber = barber;
+        if (!hasAdminAuthority(authentication)) {
+            String ownSlug = resolveBarberSlug(authentication);
+            if (barber != null && !barber.isBlank() && !barber.trim().equalsIgnoreCase(ownSlug)) {
+                throw new AccessDeniedException("Nu ai permisiunea să accesezi agenda altui frizer.");
+            }
+            effectiveBarber = ownSlug;
+        }
+
+        return ResponseEntity.ok(appointmentService.getAppointments(effectiveBarber, date));
     }
 
     /**
      * GET /api/appointments/barber/{slug}
      * Lists all appointments for a specific barber, optionally filtered by date.
+     *
+     * Security (Barber Chair Isolation): Enforces that a barber can ONLY access their own chair's
+     * schedule; attempting to fetch another barber's slug returns 403 Forbidden. ROLE_ADMIN has full access.
      */
     @GetMapping("/barber/{slug}")
     public ResponseEntity<List<AppointmentResponseDto>> getBarberAppointments(
             @PathVariable String slug,
-            @RequestParam(required = false) String date) {
+            @RequestParam(required = false) String date,
+            Authentication authentication) {
+
+        if (!hasAdminAuthority(authentication)) {
+            String ownSlug = resolveBarberSlug(authentication);
+            String targetSlug = slug != null ? slug.trim().toLowerCase() : "";
+            if (ownSlug.isEmpty() || !ownSlug.equals(targetSlug)) {
+                throw new AccessDeniedException("Nu ai permisiunea să accesezi agenda altui frizer.");
+            }
+        }
 
         return ResponseEntity.ok(appointmentService.getAppointments(slug, date));
     }
@@ -171,5 +214,30 @@ public class AppointmentController {
             }
         }
         return false;
+    }
+
+    // Checks whether the authenticated principal has full salon-wide ADMIN privileges.
+    private boolean hasAdminAuthority(Authentication authentication) {
+        if (authentication == null || authentication.getAuthorities() == null) {
+            return false;
+        }
+        for (GrantedAuthority authority : authentication.getAuthorities()) {
+            String role = authority.getAuthority();
+            if ("ROLE_ADMIN".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Derives the barber's chair slug from their verified JWT email prefix (e.g. "filip@gangstyle.ro" -> "filip").
+    private String resolveBarberSlug(Authentication authentication) {
+        String email = extractEmail(authentication);
+        if (email == null || email.isBlank()) {
+            return "";
+        }
+        String normalized = email.trim().toLowerCase();
+        int atIdx = normalized.indexOf('@');
+        return atIdx > 0 ? normalized.substring(0, atIdx).trim() : normalized;
     }
 }

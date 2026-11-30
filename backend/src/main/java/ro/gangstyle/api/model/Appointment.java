@@ -16,7 +16,6 @@ public class Appointment {
 
     private String barberSlug; // filip, sebi
     private String barberName;
-    private String barberPhotoUrl;
 
     private String serviceId;
     private String serviceName;
@@ -49,7 +48,7 @@ public class Appointment {
 
     public Appointment() {}
 
-    public Appointment(String barberSlug, String barberName, String barberPhotoUrl,
+    public Appointment(String barberSlug, String barberName,
                        String serviceId, String serviceName, int durationMinutes, int slotMinutes,
                        double priceRon, String dateIso, String dateLabel, String startTime,
                        String endTime, int startMinutes, int endMinutes, String clientFirstName,
@@ -57,7 +56,6 @@ public class Appointment {
                        String notes, String source, String status, Instant createdAt) {
         this.barberSlug = barberSlug;
         this.barberName = barberName;
-        this.barberPhotoUrl = barberPhotoUrl;
         this.serviceId = serviceId;
         this.serviceName = serviceName;
         this.durationMinutes = durationMinutes;
@@ -112,9 +110,6 @@ public class Appointment {
 
     public String getBarberName() { return barberName; }
     public void setBarberName(String barberName) { this.barberName = barberName; }
-
-    public String getBarberPhotoUrl() { return barberPhotoUrl; }
-    public void setBarberPhotoUrl(String barberPhotoUrl) { this.barberPhotoUrl = barberPhotoUrl; }
 
     public String getServiceId() { return serviceId; }
     public void setServiceId(String serviceId) { this.serviceId = serviceId; }

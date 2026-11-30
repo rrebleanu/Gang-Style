@@ -212,8 +212,8 @@ public class AdminController {
         // Per-barber dynamic breakdown (Filip vs. Sebi)
         List<Barber> barbers = barberRepository.findAll();
         if (barbers.isEmpty()) {
-            barbers = List.of(new Barber("filip", "Filip", "", "", List.of(), List.of()),
-                              new Barber("sebi", "Sebi", "", "", List.of(), List.of()));
+            barbers = List.of(new Barber("filip", "Filip", "", List.of(), List.of()),
+                              new Barber("sebi", "Sebi", "", List.of(), List.of()));
         }
 
         List<AdminBarberStatsDto> barberStatsList = new ArrayList<>();

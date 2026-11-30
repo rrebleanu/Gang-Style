@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import ro.gangstyle.api.model.Appointment;
 import ro.gangstyle.api.model.Barber;
@@ -18,7 +19,15 @@ import ro.gangstyle.api.repository.UserRepository;
 import java.time.Instant;
 import java.util.List;
 
+/**
+ * Seeds initial demo barbers, service packages, and development accounts into MongoDB.
+ *
+ * Security: Restricted strictly to the "dev" Spring profile via @Profile("dev") so that
+ * hardcoded development credentials (e.g. default admin/barber seed passwords) are NEVER
+ * created or exposed when the application runs in production (SPRING_PROFILES_ACTIVE=prod).
+ */
 @Configuration
+@Profile("dev")
 public class DataInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
@@ -41,7 +50,7 @@ public class DataInitializer {
                         "filip",
                         "Filip",
                         "Specialist în tunsori moderne, skin fade impecabil și styling adaptat formei feței. 7+ ani de experiență.",
-                        "images/Filip.jpg",
+                        "0736 409 449",
                         List.of("Skin Fade", "Texture Crop", "Modern Pompadour", "Beard Sculpting"),
                         List.of(
                                 "images/salon.jpg",
@@ -55,7 +64,7 @@ public class DataInitializer {
                         "sebi",
                         "Sebi",
                         "Maestru al stilului clasic, bărbierit tradițional cu prosop cald și contururi precise. Peste 5 ani în domeniu.",
-                        "images/Sebi.jpg",
+                        "0771 377 643",
                         List.of("Classic Cut", "Hot Towel Shave", "Beard Grooming", "Scissor Work"),
                         List.of(
                                 "images/salon2.jpg",
@@ -138,7 +147,6 @@ public class DataInitializer {
                 Appointment a1 = new Appointment(
                         "filip",
                         "Filip",
-                        "images/Filip.jpg",
                         "srv-demo-1",
                         "Skin Fade & Beard Styling",
                         75,
@@ -163,7 +171,6 @@ public class DataInitializer {
                 Appointment a2 = new Appointment(
                         "sebi",
                         "Sebi",
-                        "images/Sebi.jpg",
                         "srv-demo-2",
                         "Tuns + Bărbierit Tradițional",
                         75,

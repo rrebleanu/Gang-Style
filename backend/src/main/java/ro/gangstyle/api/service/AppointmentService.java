@@ -41,13 +41,14 @@ public class AppointmentService {
     private static final DateTimeFormatter RO_DATE_LABEL_FORMATTER =
             DateTimeFormatter.ofPattern("EEEE, d MMMM", RO_LOCALE);
 
-    // Salon business constraints (14-day rolling booking window for client reservations)
+    // Salon business constraints (14-day rolling booking window & anti-spam cap for client reservations)
     private static final int MAX_BOOKING_HORIZON_DAYS = 14;
     private static final int MAX_ALLOWED_NO_SHOWS = 2;
+    private static final int MAX_ACTIVE_BOOKINGS_PER_PHONE = 2;
     private static final long CANCELLATION_CUTOFF_HOURS = 3;
     private static final LocalTime SALON_OPEN_TIME = LocalTime.of(9, 0);
     private static final LocalTime SALON_CLOSE_TIME = LocalTime.of(21, 0);
-    private static final String SALON_CONTACT_PHONE = "0770426308";
+    private static final String SALON_CONTACT_PHONE = "0736409449";
 
     private final AppointmentRepository appointmentRepository;
     private final BarberRepository barberRepository;
@@ -71,8 +72,12 @@ public class AppointmentService {
         this.emailService = emailService;
     }
 
-    // Creates and persists a new appointment with validation checks
+    // Creates and persists a new appointment with strict server-side pricing, role, and anti-spam checks
     public AppointmentResponseDto createAppointment(AppointmentRequestDto request, String authenticatedEmail) {
+        return createAppointment(request, authenticatedEmail, false);
+    }
+
+    public AppointmentResponseDto createAppointment(AppointmentRequestDto request, String authenticatedEmail, boolean isStaff) {
         // Clean and normalize barber slug identifier
         String barberSlug = request.getBarberSlug().trim().toLowerCase();
 
@@ -80,7 +85,11 @@ public class AppointmentService {
         Barber barber = barberRepository.findBySlug(barberSlug)
                 .orElseThrow(() -> new ResourceNotFoundException("Frizerul selectat nu a fost găsit: " + barberSlug));
 
-        // Resolve service details and pricing from database or request payload
+        // Security check: only authenticated BARBER/ADMIN may specify non-ONLINE sources (PHONE/BLOCKED)
+        String source = isStaff ? normalizeSource(request.getSource()) : "ONLINE";
+        boolean isOnlineClientBooking = !isStaff || "ONLINE".equalsIgnoreCase(source);
+
+        // Resolve service details and pricing strictly from MongoDB for client bookings (prevents price tampering)
         Optional<ServicePackage> serviceOpt = servicePackageRepository.findById(request.getServiceId().trim());
         String serviceName;
         int durationMinutes;
@@ -93,7 +102,7 @@ public class AppointmentService {
             durationMinutes = service.getDurationMinutes();
             slotMinutes = service.getSlotMinutes() > 0 ? service.getSlotMinutes() : durationMinutes;
             priceRon = service.getPriceRon();
-        } else if (request.getServiceName() != null && request.getDurationMinutes() != null && request.getPriceRon() != null) {
+        } else if (isStaff && request.getServiceName() != null && request.getDurationMinutes() != null && request.getPriceRon() != null) {
             serviceName = request.getServiceName().trim();
             durationMinutes = request.getDurationMinutes();
             slotMinutes = durationMinutes;
@@ -126,13 +135,11 @@ public class AppointmentService {
         int startMinutes = startLocalTime.getHour() * 60 + startLocalTime.getMinute();
         int endMinutes = startMinutes + durationMinutes;
 
-        String source = normalizeSource(request.getSource());
-        boolean isOnlineClientBooking = "ONLINE".equalsIgnoreCase(source);
-
-        // Apply client constraints for online bookings (horizon, working hours, and no-show checks)
+        // Apply client constraints for online bookings (horizon, working hours, blacklist, and max active cap)
         if (isOnlineClientBooking) {
             validateTemporalConstraints(appointmentDate, startLocalTime, endLocalTime, startDateTime);
             validateClientNoShowHistory(request.getClientPhone());
+            validateMaxActiveBookingsPerPhone(request.getClientPhone());
         }
 
         // Anti-overlap validation: ensure slot does not intersect another booking
@@ -152,7 +159,6 @@ public class AppointmentService {
         Appointment appointment = new Appointment(
                 barber.getSlug(),
                 barber.getName(),
-                barber.getPhotoUrl(),
                 request.getServiceId().trim(),
                 serviceName,
                 durationMinutes,
@@ -195,19 +201,24 @@ public class AppointmentService {
     }
 
     /**
-     * Retrieves all appointments belonging to the currently authenticated client,
-     * matching either their account email or their normalized phone number.
+     * Retrieves all appointments belonging exclusively to the authenticated user.
+     *
+     * Security (Anti-IDOR): Never trusts client-supplied phone or email filters.
+     * Resolves the user's canonical email from the verified JWT principal and looks up
+     * their registered phone number directly from MongoDB so phone-booked visits also appear
+     * without allowing any user to query another client's appointments.
      */
-    public List<AppointmentResponseDto> getMyAppointments(String authenticatedEmail, String phoneParam) {
+    public List<AppointmentResponseDto> getMyAppointments(String authenticatedEmail) {
         String targetEmail = authenticatedEmail != null ? authenticatedEmail.trim().toLowerCase() : "";
+        if (targetEmail.isEmpty()) {
+            return List.of();
+        }
 
-        // Look up the user's registered phone number so appointments booked by phone also appear in their portal
-        String normalizedUserPhone = normalizePhone(phoneParam);
-        if (normalizedUserPhone.isEmpty() && !targetEmail.isEmpty()) {
-            Optional<User> userOpt = userRepository.findByEmail(targetEmail);
-            if (userOpt.isPresent() && userOpt.get().getPhone() != null) {
-                normalizedUserPhone = normalizePhone(userOpt.get().getPhone());
-            }
+        // Resolve the user's registered phone strictly from the persisted User document
+        String normalizedUserPhone = "";
+        Optional<User> userOpt = userRepository.findByEmail(targetEmail);
+        if (userOpt.isPresent() && userOpt.get().getPhone() != null) {
+            normalizedUserPhone = normalizePhone(userOpt.get().getPhone());
         }
 
         final String finalEmail = targetEmail;
@@ -406,7 +417,6 @@ public class AppointmentService {
         // 8. Apply updated fields to the appointment entity
         appointment.setBarberSlug(barber.getSlug());
         appointment.setBarberName(barber.getName());
-        appointment.setBarberPhotoUrl(barber.getPhotoUrl());
         appointment.setServiceId(serviceId);
         appointment.setServiceName(serviceName);
         appointment.setDurationMinutes(durationMinutes);
@@ -655,6 +665,37 @@ public class AppointmentService {
         if (noShowCount >= MAX_ALLOWED_NO_SHOWS) {
             throw new IllegalArgumentException(
                     "Te rugăm să contactezi direct salonul la nr " + SALON_CONTACT_PHONE + " pentru o nouă programare."
+            );
+        }
+    }
+
+    /**
+     * Anti-spam / calendar exhaustion shield: limits online self-booking clients to at most
+     * MAX_ACTIVE_BOOKINGS_PER_PHONE (2) upcoming CONFIRMED appointments simultaneously.
+     * Staff phone bookings are exempt from this cap.
+     */
+    private void validateMaxActiveBookingsPerPhone(String rawPhone) {
+        String normalizedPhone = normalizePhone(rawPhone);
+        if (normalizedPhone.isEmpty()) {
+            return;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        long activeUpcomingCount = appointmentRepository.findAll().stream()
+                .filter(app -> "CONFIRMED".equalsIgnoreCase(app.getStatus()))
+                .filter(app -> !"BLOCKED".equalsIgnoreCase(app.getSource()))
+                .filter(app -> normalizedPhone.equals(normalizePhone(app.getClientPhone())))
+                .filter(app -> {
+                    app.syncDateTimeFields();
+                    LocalDateTime start = app.getStartDateTime();
+                    return start != null && start.isAfter(now);
+                })
+                .count();
+
+        if (activeUpcomingCount >= MAX_ACTIVE_BOOKINGS_PER_PHONE) {
+            throw new IllegalArgumentException(
+                    "Ai deja " + MAX_ACTIVE_BOOKINGS_PER_PHONE
+                            + " programări active viitoare. Pentru programări suplimentare sau de grup, te rugăm să suni direct frizerul."
             );
         }
     }

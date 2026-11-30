@@ -15,27 +15,35 @@ public class Barber {
 
     private String name;
     private String bio;
-    private String photoUrl;
+    private String phone;
     private List<String> specialties;
     private List<String> portfolio;
 
     public Barber() {}
 
-    public Barber(String slug, String name, String bio, String photoUrl, List<String> specialties, List<String> portfolio) {
+    public Barber(String slug, String name, String bio, List<String> specialties, List<String> portfolio) {
         this.slug = slug;
         this.name = name;
         this.bio = bio;
-        this.photoUrl = photoUrl;
         this.specialties = specialties;
         this.portfolio = portfolio;
     }
 
-    public Barber(String id, String slug, String name, String bio, String photoUrl, List<String> specialties, List<String> portfolio) {
+    public Barber(String slug, String name, String bio, String phone, List<String> specialties, List<String> portfolio) {
+        this.slug = slug;
+        this.name = name;
+        this.bio = bio;
+        this.phone = phone;
+        this.specialties = specialties;
+        this.portfolio = portfolio;
+    }
+
+    public Barber(String id, String slug, String name, String bio, String phone, List<String> specialties, List<String> portfolio) {
         this.id = id;
         this.slug = slug;
         this.name = name;
         this.bio = bio;
-        this.photoUrl = photoUrl;
+        this.phone = phone;
         this.specialties = specialties;
         this.portfolio = portfolio;
     }
@@ -52,8 +60,8 @@ public class Barber {
     public String getBio() { return bio; }
     public void setBio(String bio) { this.bio = bio; }
 
-    public String getPhotoUrl() { return photoUrl; }
-    public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
 
     public List<String> getSpecialties() { return specialties; }
     public void setSpecialties(List<String> specialties) { this.specialties = specialties; }

@@ -36,9 +36,15 @@
       </div>
     }
 
-    <!-- Shared feedback banner -->
+    <!-- Discreet floating feedback toast (click to dismiss) -->
     @if (feedbackMessage(); as msg) {
-      <div class="portal-alert" role="status" aria-live="polite">
+      <div
+        class="portal-alert"
+        role="status"
+        aria-live="polite"
+        title="Apasă pentru a închide"
+        (click)="feedbackMessage.set(null)"
+      >
         <span class="portal-alert__icon">&#10003;</span>
         <span>{{ msg }}</span>
       </div>
@@ -184,7 +190,11 @@
                   <div class="client-card__header">
                     <div class="client-card__time-box">
                       <span class="client-card__num">{{ idx + 1 }}</span>
-                      <strong class="client-card__time">{{ apt.startTime }} - {{ apt.endTime }}</strong>
+                      <strong class="client-card__time">{{ apt.startTime }}&ndash;{{ apt.endTime }}</strong>
+                      @if (barberTimeFilter() !== 'TODAY' && apt.dateLabel) {
+                        <span class="client-card__sep" aria-hidden="true">&middot;</span>
+                        <span class="client-card__date">{{ apt.dateLabel }}</span>
+                      }
                     </div>
 
                     <div class="client-card__header-actions">
@@ -200,65 +210,47 @@
                     </div>
                   </div>
 
-                  @if (barberTimeFilter() === 'WEEK' || barberTimeFilter() === 'ALL') {
-                    <div class="client-card__date-row">
-                      <span class="client-card__date">{{ apt.dateLabel }}</span>
-                      <button
-                        type="button"
-                        class="card-edit-btn"
-                        title="Modifică data, ora sau serviciul programării"
-                        (click)="openEditAppointmentModal(apt)"
-                      >
-                        <span class="card-edit-btn__icon">&#9998;</span>
-                        <span class="card-edit-btn__label">Editează</span>
-                      </button>
-                    </div>
-                  } @else {
-                    <div class="client-card__date-row client-card__date-row--no-date">
-                      <button
-                        type="button"
-                        class="card-edit-btn"
-                        title="Modifică data, ora sau serviciul programării"
-                        (click)="openEditAppointmentModal(apt)"
-                      >
-                        <span class="card-edit-btn__icon">&#9998;</span>
-                        <span class="card-edit-btn__label">Editează</span>
-                      </button>
-                    </div>
-                  }
-
                   <div class="client-card__body">
-                    <!-- 1. Client Name -->
-                    <div class="client-card__name">{{ apt.clientLastName }} {{ apt.clientFirstName }}</div>
+                    <!-- 1. Client Name (left) and Edit icon (right, aligned cleanly under X) -->
+                    <div class="client-card__name-row">
+                      <span class="client-card__name">{{ apt.clientLastName }} {{ apt.clientFirstName }}</span>
+                      <button
+                        type="button"
+                        class="card-edit-btn"
+                        title="Modifică data, ora sau pachetul programării"
+                        aria-label="Editează programarea"
+                        (click)="openEditAppointmentModal(apt)"
+                      >
+                        <span class="card-edit-btn__icon">&#9998;</span>
+                      </button>
+                    </div>
 
-                    <!-- 2. Service Name (Full width unconstrained) -->
+                    <!-- 2. Package Name (full width so long packages stay clean) -->
                     <div class="client-card__service-line">
-                      <span class="meta-label">Serviciu:</span>
+                      <span class="meta-label">Pachet:</span>
                       <span class="service-value">{{ apt.serviceName }}</span>
                     </div>
 
-                    @if (hasValidPhone(apt.clientPhone)) {
-                      <!-- 3. Phone (left) and compact WhatsApp Invite Link Button (right) on bottom row -->
-                      <div class="client-card__phone-action-row">
-                        <a [href]="getTelHref(apt.clientPhone)" class="client-card__phone" title="Apelează clientul">
-                          <span class="phone-icon">&#9742;</span> {{ formatDisplayPhone(apt.clientPhone) }}
-                        </a>
+                    <!-- 3. Bottom row: clickable phone (left) + subtle price & duration (right) -->
+                    @if (hasValidPhone(apt.clientPhone) || apt.priceRon) {
+                      <div class="client-card__phone-row">
+                        @if (hasValidPhone(apt.clientPhone)) {
+                          <a [href]="getTelHref(apt.clientPhone)" class="client-card__phone" title="Apelează clientul">
+                            <span class="phone-icon">&#9742;</span> {{ formatDisplayPhone(apt.clientPhone) }}
+                          </a>
+                        } @else {
+                          <span></span>
+                        }
 
-                        <a
-                          [href]="getWhatsAppInviteHref(apt)"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="card-whatsapp-btn"
-                          title="Trimite pe WhatsApp mulțumire și linkul tău direct de programare"
-                        >
-                          <svg class="wa-svg-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path
-                              fill="currentColor"
-                              d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.82 14.12c-.24.68-1.41 1.3-1.97 1.38-.51.08-1.16.11-1.87-.12-.44-.14-1-.33-1.72-.64-3.02-1.3-4.99-4.34-5.14-4.54-.15-.2-1.23-1.63-1.23-3.11 0-1.48.77-2.2 1.05-2.5.27-.3.6-.37.8-.37.2 0 .4 0 .58.01.18.01.43-.07.67.51.25.6.84 2.06.92 2.21.07.15.12.33.02.53-.1.2-.15.32-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.17.3.78 1.28 1.67 2.08 1.15 1.02 2.11 1.34 2.41 1.49.3.15.48.13.65-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.68-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.35.08.12.08.72-.16 1.4z"
-                            />
-                          </svg>
-                          <span>Trimite Link</span>
-                        </a>
+                        @if (apt.priceRon) {
+                          <span class="client-card__price-meta">
+                            @if (apt.durationMinutes) {
+                              <span class="client-card__duration">{{ apt.durationMinutes }} min</span>
+                              <span class="client-card__meta-dot" aria-hidden="true">&middot;</span>
+                            }
+                            <strong class="client-card__price">{{ apt.priceRon }} RON</strong>
+                          </span>
+                        }
                       </div>
                     }
 
@@ -437,10 +429,11 @@
             <div class="active-blocks-panel active-blocks-panel--extra">
               <div class="active-blocks-panel__head">
                 <h3 class="active-blocks-panel__title">
-                  Zile &amp; Intervale Disponibile Suplimentar ({{ barberExtraAvailabilities().length }})
+                  <span>Program suplimentar activ</span>
+                  <span class="panel-count-pill">{{ barberExtraAvailabilities().length }}</span>
                 </h3>
                 <span class="active-blocks-panel__hint">
-                  Zile sau ore adăugate peste programul obișnuit în care clienții se pot programa online
+                  Zile sau ore adăugate peste programul obișnuit în care clienții se pot programa online.
                 </span>
               </div>
 
@@ -449,16 +442,18 @@
                   <div class="active-block-card active-block-card--extra">
                     <div class="active-block-card__info">
                       <div class="active-block-card__top">
-                        <span class="source-badge source-badge--online">Disponibil</span>
-                        <strong class="active-block-card__time">{{ ext.startTime }} - {{ ext.endTime }}</strong>
+                        <span class="block-type-pill block-type-pill--extra">Program extra</span>
+                        <strong class="active-block-card__time">{{ ext.startTime }} – {{ ext.endTime }}</strong>
                       </div>
                       <div class="active-block-card__date">{{ ext.dateLabel }}</div>
-                      <div class="active-block-card__reason">{{ ext.note }}</div>
+                      @if (ext.note) {
+                        <div class="active-block-card__reason">{{ ext.note }}</div>
+                      }
                     </div>
 
                     <button
                       type="button"
-                      class="tbl-btn tbl-btn--cancel"
+                      class="btn-unblock-pill"
                       (click)="removeExtraAvailability(ext)"
                     >
                       Elimină
@@ -473,10 +468,11 @@
             <div class="active-blocks-panel">
               <div class="active-blocks-panel__head">
                 <h3 class="active-blocks-panel__title">
-                  Pauze, Zile Libere &amp; Concedii Active ({{ barberActiveBlocks().length }})
+                  <span>Pauze și zile libere</span>
+                  <span class="panel-count-pill">{{ barberActiveBlocks().length }}</span>
                 </h3>
                 <span class="active-blocks-panel__hint">
-                  Aceste perioade sunt oprite automat de la programările clienților
+                  Aceste perioade sunt oprite automat de la programările clienților.
                 </span>
               </div>
 
@@ -485,29 +481,26 @@
                   <div class="active-block-card">
                     <div class="active-block-card__info">
                       <div class="active-block-card__top">
-                        <span
-                          class="source-badge"
-                          [class.source-badge--blocked]="blk.blockType === 'INTERVAL'"
-                          [class.source-badge--phone]="blk.blockType === 'FULL_DAY'"
-                          [class.source-badge--online]="blk.blockType === 'VACATION'"
-                        >
+                        <span class="block-type-pill">
                           {{
                             blk.blockType === 'VACATION'
                               ? 'Concediu'
                               : blk.blockType === 'FULL_DAY'
-                                ? 'Zi Liberă'
-                                : 'Interval Orar'
+                                ? 'Zi liberă'
+                                : 'Pauză'
                           }}
                         </span>
                         <strong class="active-block-card__time">{{ blk.timeLabel }}</strong>
                       </div>
                       <div class="active-block-card__date">{{ blk.label }}</div>
-                      <div class="active-block-card__reason">Motiv: {{ blk.reason }}</div>
+                      @if (blk.reason) {
+                        <div class="active-block-card__reason">{{ blk.reason }}</div>
+                      }
                     </div>
 
                     <button
                       type="button"
-                      class="tbl-btn tbl-btn--cancel"
+                      class="btn-unblock-pill"
                       (click)="removeBarberBlock(blk)"
                     >
                       Deblochează
@@ -542,29 +535,34 @@
           <div class="barber-services-grid">
             @for (srv of barberServices(); track srv.id) {
               <div class="srv-manage-card">
-                <div class="srv-manage-card__info">
+                <div class="srv-manage-card__top">
                   <h3 class="srv-manage-card__name">{{ srv.name }}</h3>
+                  <button
+                    type="button"
+                    class="srv-icon-btn srv-icon-btn--delete"
+                    title="Șterge serviciul"
+                    aria-label="Șterge serviciul"
+                    (click)="openDeleteBarberServiceModal(srv)"
+                  >
+                    &#10005;
+                  </button>
+                </div>
+
+                <div class="srv-manage-card__bottom">
                   <div class="srv-manage-card__meta">
                     <span>Durată: <strong>{{ srv.durationMinutes }} min</strong></span>
                     <span>&middot;</span>
                     <span class="srv-manage-card__price">{{ srv.priceRon }} RON</span>
                   </div>
-                </div>
 
-                <div class="srv-manage-card__actions">
                   <button
                     type="button"
-                    class="tbl-btn tbl-btn--reset"
+                    class="srv-icon-btn srv-icon-btn--edit"
+                    title="Editează serviciul"
+                    aria-label="Editează serviciul"
                     (click)="openBarberServiceModal(srv)"
                   >
-                    Editează
-                  </button>
-                  <button
-                    type="button"
-                    class="tbl-btn tbl-btn--cancel"
-                    (click)="openDeleteBarberServiceModal(srv)"
-                  >
-                    Șterge
+                    <span class="srv-icon-btn__glyph">&#9998;</span>
                   </button>
                 </div>
               </div>

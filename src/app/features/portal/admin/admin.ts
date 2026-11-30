@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ReferralTrackingService } from '../../../core/services/referral-tracking.service';
-import { ServiceCatalogService } from '../../../core/services/service-catalog.service';
+import { ServiceCatalogService, normalizePhoneNumber, formatRomanianPhone } from '../../../core/services/service-catalog.service';
 import { TwoFactorModal } from '../../../shared/components/two-factor-modal/two-factor-modal';
 import {
   AppointmentRecord,
@@ -41,7 +41,6 @@ export interface CrmClientRecord {
 export interface BarberMetricSummary {
   slug: string;
   name: string;
-  photoUrl: string;
   weeklyCount: number;
   monthlyCount: number;
   totalCount: number;
@@ -199,6 +198,14 @@ export class Admin implements OnInit {
       ).length
   );
 
+  // Upcoming confirmed bookings from today onward
+  readonly upcomingAppointmentsCount = computed<number>(() => {
+    const today = this.todayIso();
+    return this.appointments().filter(
+      (a) => a.source !== 'BLOCKED' && a.status === 'CONFIRMED' && (a.dateIso || '') >= today
+    ).length;
+  });
+
   // =========================================================================
   // COMPUTED BUSINESS METRICS & TIME BOUNDARIES
   // =========================================================================
@@ -281,7 +288,7 @@ export class Admin implements OnInit {
       // Group appointments by normalized phone number to determine repeat booking frequency
       const clientMap = new Map<string, number>();
       for (const a of bApts) {
-        const phone = (a.clientPhone || '').replace(/\s+/g, '');
+        const phone = normalizePhoneNumber(a.clientPhone);
         if (phone) {
           clientMap.set(phone, (clientMap.get(phone) || 0) + 1);
         }
@@ -303,7 +310,6 @@ export class Admin implements OnInit {
       return {
         slug: b.slug,
         name: b.name,
-        photoUrl: b.photoUrl,
         weeklyCount,
         monthlyCount,
         totalCount: bApts.length,
@@ -420,7 +426,8 @@ export class Admin implements OnInit {
     const clientMap = new Map<string, AppointmentRecord[]>();
 
     for (const a of apts) {
-      const key = (a.clientPhone || a.clientEmail || `${a.clientLastName}_${a.clientFirstName}`)
+      const normPhone = normalizePhoneNumber(a.clientPhone);
+      const key = (normPhone || a.clientEmail || `${a.clientLastName}_${a.clientFirstName}`)
         .replace(/\s+/g, '')
         .toLowerCase();
       if (!key) continue;
@@ -433,7 +440,7 @@ export class Admin implements OnInit {
 
     clientMap.forEach((userApts, phoneKey) => {
       // Sort appointments descending by date to extract latest visit metadata
-      const sorted = [...userApts].sort((a, b) => b.dateIso.localeCompare(a.dateIso));
+      const sorted = [...userApts].sort((a, b) => (b.dateIso || '').localeCompare(a.dateIso || ''));
       const latest = sorted[0];
 
       const count = userApts.length;
@@ -462,13 +469,17 @@ export class Admin implements OnInit {
       const referralSource = withRef?.referralSource || latest?.referralSource || 'DIRECT_ORGANIC';
       const referralLabel = withRef?.referralLabel || latest?.referralLabel || 'Direct / Căutare Google';
 
+      const firstName = (latest?.clientFirstName || '').trim();
+      const lastName = (latest?.clientLastName || '').trim();
+      const fullName = `${lastName} ${firstName}`.trim() || 'Client';
+
       records.push({
         phoneKey,
-        fullName: `${latest.clientLastName} ${latest.clientFirstName}`.trim(),
-        clientFirstName: latest.clientFirstName,
-        clientLastName: latest.clientLastName,
-        phone: latest.clientPhone,
-        email: latest.clientEmail,
+        fullName,
+        clientFirstName: firstName,
+        clientLastName: lastName,
+        phone: normalizePhoneNumber(latest?.clientPhone || '') || (latest?.clientPhone || ''),
+        email: (latest?.clientEmail || '').trim(),
         bookingsCount: count,
         isReturning: count >= 2,
         favoriteBarberSlug: favSlug,
@@ -477,17 +488,17 @@ export class Admin implements OnInit {
         referralLabel,
         referralCode: withRef?.referralCode || latest?.referralCode,
         totalSpentRon: totalSpent,
-        lastDateIso: latest.dateIso,
-        lastDateLabel: latest.dateLabel,
+        lastDateIso: latest?.dateIso || '',
+        lastDateLabel: latest?.dateLabel || '',
       });
     });
 
-    // Sort CRM client list by most recent booking date
-    return records.sort((a, b) => b.lastDateIso.localeCompare(a.lastDateIso));
+    // Sort client list by most recent booking date
+    return records.sort((a, b) => (b.lastDateIso || '').localeCompare(a.lastDateIso || ''));
   });
 
   /**
-   * Applies active CRM filter tabs (All, New, Returning, Referral) and text search.
+   * Applies active client filter tabs (All, New, Returning, Referral) and text search.
    */
   readonly filteredCrmClients = computed<CrmClientRecord[]>(() => {
     const list = this.crmClients();
@@ -502,11 +513,11 @@ export class Admin implements OnInit {
 
       // Multi-field text search matching name, phone, email, barber, or referral label
       if (query) {
-        const matchName = c.fullName.toLowerCase().includes(query);
-        const matchPhone = c.phone.toLowerCase().includes(query);
-        const matchEmail = c.email.toLowerCase().includes(query);
-        const matchBarber = c.favoriteBarberName.toLowerCase().includes(query);
-        const matchRef = c.referralLabel.toLowerCase().includes(query);
+        const matchName = (c.fullName || '').toLowerCase().includes(query);
+        const matchPhone = (c.phone || '').toLowerCase().includes(query);
+        const matchEmail = (c.email || '').toLowerCase().includes(query);
+        const matchBarber = (c.favoriteBarberName || '').toLowerCase().includes(query);
+        const matchRef = (c.referralLabel || '').toLowerCase().includes(query);
         if (!matchName && !matchPhone && !matchEmail && !matchBarber && !matchRef) {
           return false;
         }
@@ -522,6 +533,19 @@ export class Admin implements OnInit {
   readonly totalReturningClients = computed<number>(() =>
     this.crmClients().filter((c) => c.isReturning).length
   );
+
+  readonly totalReferralClients = computed<number>(() =>
+    this.crmClients().filter((c) => c.referralSource !== 'DIRECT_ORGANIC').length
+  );
+
+  getClientInitials(firstName?: string, lastName?: string, fullName?: string): string {
+    const f = (firstName || '').trim().charAt(0);
+    const l = (lastName || '').trim().charAt(0);
+    const combined = `${f}${l}`.toUpperCase();
+    if (combined) return combined;
+    const fallback = (fullName || 'C').trim().charAt(0).toUpperCase();
+    return fallback || 'C';
+  }
 
   setActiveAdminSection(section: AdminSectionTab): void {
     this.activeAdminSection.set(section);
@@ -569,6 +593,39 @@ export class Admin implements OnInit {
     priceRon: [60, [Validators.required, Validators.min(5)]],
   });
 
+  // Reactive form for configuring public barber contact numbers
+  readonly barberPhonesForm = this.fb.nonNullable.group({
+    filipPhone: [this.barberService.getBarberPhone('filip'), [Validators.required]],
+    sebiPhone: [this.barberService.getBarberPhone('sebi'), [Validators.required]],
+  });
+  readonly isSavingPhones = signal<boolean>(false);
+  readonly phonesSavedSuccess = signal<boolean>(false);
+
+  saveBarberPhones(): void {
+    if (this.barberPhonesForm.invalid) return;
+    this.isSavingPhones.set(true);
+    const { filipPhone, sebiPhone } = this.barberPhonesForm.getRawValue();
+
+    this.barberService.updateBarberPhone('filip', filipPhone);
+    this.barberService.updateBarberPhone('sebi', sebiPhone);
+
+    // Refresh loaded barbers across Admin
+    this.barberService.getAll().subscribe({
+      next: (list) => {
+        this.barbers.set(list);
+        this.isSavingPhones.set(false);
+        this.phonesSavedSuccess.set(true);
+        this.showFeedback('✓ Numerele de telefon ale frizerilor au fost actualizate cu succes!');
+        setTimeout(() => this.phonesSavedSuccess.set(false), 4000);
+      },
+      error: () => {
+        this.isSavingPhones.set(false);
+        this.phonesSavedSuccess.set(true);
+        setTimeout(() => this.phonesSavedSuccess.set(false), 4000);
+      },
+    });
+  }
+
   // Reactive form for adding a client to the Anti-No-Show Blacklist
   readonly blacklistForm = this.fb.nonNullable.group({
     clientName: ['', [Validators.required, Validators.minLength(2)]],
@@ -583,11 +640,22 @@ export class Admin implements OnInit {
     return found ? found.name : slug.charAt(0).toUpperCase() + slug.slice(1);
   }
 
-  getBarberPhoto(slug?: string): string {
-    if (!slug) return '/images/gangstyle.jpg';
-    const clean = slug.trim().toLowerCase();
-    const found = this.barbers().find((b) => b.slug.toLowerCase() === clean);
-    return found?.photoUrl || '/images/gangstyle.jpg';
+  formatDisplayPhone(phone: string | null | undefined): string {
+    if (!phone || phone.trim() === 'Fără număr') return 'Fără număr';
+    const norm = normalizePhoneNumber(phone);
+    if (norm.length === 10 && norm.startsWith('0')) {
+      return `${norm.substring(0, 4)} ${norm.substring(4, 7)} ${norm.substring(7)}`;
+    }
+    return norm || phone;
+  }
+
+  getTelHref(phone: string | null | undefined): string {
+    if (!phone) return 'tel:';
+    const norm = normalizePhoneNumber(phone);
+    if (norm.length === 10 && norm.startsWith('0')) {
+      return 'tel:+40' + norm.substring(1);
+    }
+    return 'tel:' + (norm ? '+40' + norm : '');
   }
 
   ngOnInit(): void {
@@ -611,6 +679,10 @@ export class Admin implements OnInit {
         return;
       }
     }
+    this.barberPhonesForm.patchValue({
+      filipPhone: this.barberService.getBarberPhone('filip'),
+      sebiPhone: this.barberService.getBarberPhone('sebi'),
+    });
     this.barberService.getAll().subscribe({
       next: (list) => this.barbers.set(list),
     });
@@ -640,20 +712,30 @@ export class Admin implements OnInit {
       return;
     }
 
-    const ok = this.catalogService.cancelAppointment(target.id);
     this.appointmentToDelete.set(null);
-
-    if (ok) {
-      this.refreshData();
-      this.showFeedback(
-        `Programarea pentru ${target.clientLastName} ${target.clientFirstName} (${target.startTime} - ${target.endTime}) a fost ștearsă, iar intervalul a fost eliberat.`
-      );
-    }
+    this.catalogService.cancelAppointmentApi(target.id).subscribe({
+      next: (ok) => {
+        if (ok) {
+          this.refreshData();
+          this.showFeedback(
+            `Programarea pentru ${target.clientLastName} ${target.clientFirstName} (${target.startTime} - ${target.endTime}) a fost ștearsă, iar intervalul a fost eliberat.`
+          );
+        }
+      },
+      error: (err) => {
+        this.showFeedback(this.extractErrorMessage(err));
+      },
+    });
   }
 
   refreshData(): void {
     this.loadServices();
     this.appointments.set(this.catalogService.getAllAppointments());
+    this.catalogService.fetchAllAppointmentsApi().subscribe({
+      next: (liveAppointments) => {
+        this.appointments.set(liveAppointments);
+      },
+    });
     this.blacklist.set(this.catalogService.getBlacklist());
   }
 
@@ -839,7 +921,7 @@ export class Admin implements OnInit {
     this.closeBlacklistModal();
     this.refreshData();
     this.showFeedback(
-      `Clientul ${val.clientName} a fost adăugat în lista Blacklist.`
+      `Clientul ${val.clientName} a fost blocat pentru programări online.`
     );
   }
 
@@ -878,8 +960,16 @@ export class Admin implements OnInit {
     this.router.navigate(['/']);
   }
 
+  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
+
   private showFeedback(msg: string): void {
     this.feedbackMessage.set(msg);
-    setTimeout(() => this.feedbackMessage.set(null), 5000);
+    if (this.feedbackTimer) {
+      clearTimeout(this.feedbackTimer);
+    }
+    this.feedbackTimer = setTimeout(() => {
+      this.feedbackMessage.set(null);
+      this.feedbackTimer = null;
+    }, 3500);
   }
 }

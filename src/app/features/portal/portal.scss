@@ -1,7 +1,8 @@
 @use 'variables' as *;
 @use 'mixins' as *;
 
-$error-color: #ef4444;
+// Muted luxury red palette matching barber aesthetic
+$error-color: #c96868;
 $success-color: $color-accent;
 $warning-color: #f59e0b;
 
@@ -587,7 +588,7 @@ $warning-color: #f59e0b;
 
   &--cancel {
     border-color: rgba($error-color, 0.45);
-    color: #f87171;
+    color: #d47878;
 
     &:hover,
     &.tbl-btn--active {
@@ -856,29 +857,83 @@ $warning-color: #f59e0b;
   }
 }
 
-// Feedback banner
+@keyframes portalToastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes portalToastInMobile {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Discreet floating feedback toast at top-center (does not shift page layout)
 .portal-alert {
-  display: flex;
+  position: fixed;
+  top: calc(#{$header-height} + 0.75rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.95rem 1.2rem;
-  background: rgba($color-accent, 0.14);
-  border: 1px solid $color-accent;
-  border-radius: $radius;
+  gap: 0.55rem;
+  width: max-content;
+  max-width: min(92vw, 580px);
+  padding: 0.52rem 0.95rem;
+  background: rgba(16, 16, 16, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba($color-accent, 0.4);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
   color: $color-text;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 0.81rem;
+  font-weight: 500;
+  line-height: 1.38;
+  text-wrap: balance;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: portalToastIn 0.22s ease-out;
+
+  @include mobile {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: none;
+    transform: none;
+    border-radius: 9px;
+    padding: 0.48rem 0.8rem;
+    font-size: 0.74rem;
+    gap: 0.5rem;
+    line-height: 1.3;
+    text-wrap: normal;
+    animation: portalToastInMobile 0.22s ease-out;
+  }
 }
 
 .portal-alert__icon {
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: $color-accent;
-  color: $color-bg;
+  background: rgba($color-accent, 0.18);
+  border: 1px solid rgba($color-accent, 0.65);
+  color: $color-accent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-size: 0.68rem;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -1600,11 +1655,18 @@ $warning-color: #f59e0b;
   }
 
   &__search {
-    min-width: 240px;
+    min-width: 280px;
+    flex: 0 1 290px;
+
+    @media (max-width: 960px) {
+      min-width: 235px;
+      flex: 1 1 235px;
+    }
 
     @include mobile {
       width: 100%;
       min-width: auto;
+      flex: 1 1 100%;
     }
   }
 }
@@ -1837,48 +1899,55 @@ $warning-color: #f59e0b;
   letter-spacing: 0.02em;
 }
 
+// Responsive barber agenda grid: 1 column on phones, 2 airy columns on tablet, laptop & desktop
 .client-cards-list {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(0.75rem, 1.8vw, 1.1rem);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.56rem;
   width: 100%;
 
-  @include mobile {
-    gap: 0.82rem;
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  @media (min-width: 1024px) {
+    gap: 1.05rem;
   }
 }
 
+// Clean, well-proportioned barber agenda card
 .client-card {
   position: relative;
-  background: linear-gradient(135deg, rgba(28, 28, 28, 0.96) 0%, rgba(18, 18, 18, 0.98) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-left: 3.5px solid $color-accent;
-  border-radius: 11px;
-  padding: clamp(0.7rem, 1.8vw, 0.95rem) clamp(0.82rem, 2.2vw, 1.15rem);
+  background: linear-gradient(135deg, rgba(26, 26, 26, 0.96) 0%, rgba(17, 17, 17, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-left: 3px solid $color-accent;
+  border-radius: 10px;
+  padding: 0.68rem 0.92rem;
   display: flex;
   flex-direction: column;
-  gap: clamp(0.35rem, 1vw, 0.48rem);
+  gap: 0.34rem;
   transition: all $transition-fast;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.36);
 
   @include mobile {
-    padding: 0.68rem 0.82rem;
-    gap: 0.35rem;
-    border-radius: 10px;
+    padding: 0.48rem 0.66rem;
+    gap: 0.24rem;
+    border-radius: 8px;
   }
 
   &:hover {
-    border-color: rgba($color-accent, 0.45);
+    border-color: rgba($color-accent, 0.42);
     border-left-color: $color-accent-hover;
-    background: linear-gradient(135deg, rgba(30, 30, 30, 0.98) 0%, rgba(22, 22, 22, 1) 100%);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+    background: linear-gradient(135deg, rgba(30, 30, 30, 0.98) 0%, rgba(21, 21, 21, 1) 100%);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.46);
     transform: translateY(-1px);
   }
 
   &--past {
-    opacity: 0.85;
+    opacity: 0.82;
     background: rgba(20, 20, 20, 0.92);
-    border-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.07);
     border-left-color: rgba(255, 255, 255, 0.2);
   }
 
@@ -1891,20 +1960,26 @@ $warning-color: #f59e0b;
     height: 22px;
     padding: 0;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.05);
-    color: rgba(255, 255, 255, 0.65);
-    font-size: 0.62rem;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.6rem;
     cursor: pointer;
     transition: all $transition-fast;
     flex-shrink: 0;
 
     &:hover,
     &:active {
-      background: rgba(239, 68, 68, 0.22);
-      border-color: rgba(239, 68, 68, 0.6);
-      color: #ef4444;
+      background: rgba(201, 104, 104, 0.18);
+      border-color: rgba(201, 104, 104, 0.55);
+      color: #c96868;
       transform: scale(1.05);
+    }
+
+    @include mobile {
+      width: 20px;
+      height: 20px;
+      font-size: 0.56rem;
     }
   }
 
@@ -1912,45 +1987,40 @@ $warning-color: #f59e0b;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.45rem;
-    padding-bottom: 0.32rem;
+    gap: 0.35rem;
+    padding-bottom: 0.24rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     width: 100%;
     min-width: 0;
 
     @include mobile {
-      padding-bottom: 0.26rem;
-      gap: 0.32rem;
+      padding-bottom: 0.2rem;
+      gap: 0.25rem;
     }
   }
 
   &__header-actions {
     display: flex;
     align-items: center;
-    gap: 0.32rem;
     flex-shrink: 0;
     margin-left: auto;
   }
 
+  // Clean inline header row: index badge + time range + subtle dot + full untruncated date
   &__time-box {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.36rem;
+    flex: 1;
     min-width: 0;
-  }
+    flex-wrap: nowrap;
 
-  &__date-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.45rem;
-    width: 100%;
-    min-width: 0;
-    margin-top: 0.08rem;
+    @include mobile {
+      gap: 0.28rem;
+    }
 
-    &--no-date {
-      justify-content: flex-end;
-      margin-top: 0;
+    @media (max-width: 380px) {
+      gap: 0.22rem;
     }
   }
 
@@ -1958,133 +2028,205 @@ $warning-color: #f59e0b;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.45rem;
-    height: 1.45rem;
-    padding: 0 0.25rem;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.2rem;
     background: rgba($color-accent, 0.14);
     border: 1px solid rgba($color-accent, 0.42);
     color: $color-accent;
     border-radius: 50%;
-    font-size: 0.72rem;
+    font-size: 0.66rem;
     font-weight: 800;
+    flex-shrink: 0;
 
     @include mobile {
-      min-width: 1.32rem;
-      height: 1.32rem;
-      font-size: 0.68rem;
+      min-width: 1.15rem;
+      height: 1.15rem;
+      font-size: 0.62rem;
+    }
+
+    @media (max-width: 380px) {
+      min-width: 1.1rem;
+      height: 1.1rem;
+      font-size: 0.59rem;
     }
   }
 
+  // Compact gold tabular-num time range
   &__time {
-    font-size: 0.98rem;
+    font-size: 0.81rem;
     font-weight: 800;
     color: $color-accent;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+    line-height: 1.15;
 
     @include mobile {
-      font-size: 0.92rem;
+      font-size: 0.76rem;
+      letter-spacing: 0;
+    }
+
+    @media (max-width: 380px) {
+      font-size: 0.71rem;
     }
   }
 
+  // Subtle gold dot separating time interval and date
+  &__sep {
+    color: rgba($color-accent, 0.55);
+    font-weight: 700;
+    font-size: 0.8rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  // Clean, unboxed full date label so it never clips or truncates with ellipsis
   &__date {
-    font-size: 0.74rem;
-    color: $color-muted;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 0.12rem 0.45rem;
-    border-radius: 4px;
-    font-weight: 600;
+    font-size: 0.73rem;
+    line-height: 1.2;
+    color: rgba(255, 255, 255, 0.74);
+    font-weight: 500;
+    white-space: nowrap;
+
+    @include mobile {
+      font-size: 0.69rem;
+    }
+
+    @media (max-width: 380px) {
+      font-size: 0.63rem;
+      letter-spacing: -0.01em;
+    }
   }
 
   &__body {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
-    padding-top: 0.05rem;
+    gap: 0.22rem;
     width: 100%;
 
     @include mobile {
-      gap: 0.16rem;
-      padding-top: 0;
+      gap: 0.2rem;
     }
   }
 
+  &__name-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
   &__name {
-    font-size: 0.98rem;
+    font-size: 0.88rem;
     font-weight: 800;
     color: $color-text;
     letter-spacing: -0.01em;
-    line-height: 1.2;
+    line-height: 1.25;
+    flex: 1;
+    min-width: 0;
 
     @include mobile {
-      font-size: 0.92rem;
+      font-size: 0.85rem;
     }
   }
 
   &__service-line {
     display: flex;
-    align-items: center;
-    gap: 0.22rem;
+    align-items: baseline;
+    gap: 0.28rem;
     width: 100%;
     min-width: 0;
-    margin-top: 0.08rem;
 
     .meta-label {
       color: $color-muted;
-      font-size: 0.61rem;
+      font-size: 0.6rem;
       text-transform: uppercase;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.03em;
       font-weight: 700;
       flex-shrink: 0;
       white-space: nowrap;
 
       @include mobile {
         font-size: 0.57rem;
-        letter-spacing: 0.015em;
       }
     }
 
     .service-value {
       font-weight: 600;
-      color: #f3f4f6;
-      white-space: nowrap;
-      line-height: 1.2;
+      color: rgba(243, 244, 246, 0.92);
+      line-height: 1.25;
       flex: 1;
       min-width: 0;
-      font-size: clamp(0.56rem, 2.5vw, 0.76rem);
+      font-size: 0.75rem;
       letter-spacing: -0.01em;
 
-      @media (max-width: 380px) {
-        font-size: clamp(0.52rem, 2.4vw, 0.64rem);
+      @include mobile {
+        font-size: clamp(0.65rem, 2.85vw, 0.72rem);
+        letter-spacing: -0.015em;
+      }
+
+      @media (max-width: 360px) {
+        font-size: 0.63rem;
         letter-spacing: -0.02em;
       }
     }
   }
 
-  &__phone-action-row {
+  // Dedicated compact bottom row underneath PACHET: phone left, price & duration right
+  &__phone-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.35rem;
+    gap: 0.5rem;
+    padding-top: 0.14rem;
     width: 100%;
-    margin-top: 0.2rem;
-    padding-top: 0.28rem;
-    border-top: 1px dashed rgba(255, 255, 255, 0.07);
   }
 
+  &__price-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    font-size: 0.74rem;
+    color: rgba($color-muted, 0.9);
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__duration {
+    color: rgba($color-text, 0.62);
+    font-weight: 500;
+  }
+
+  &__meta-dot {
+    color: rgba($color-accent, 0.55);
+  }
+
+  &__price {
+    color: $color-accent;
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+  }
+
+  // Compact pill phone link cleanly separated from the client name & edit button
   &__phone {
     color: #cbd5e1;
     text-decoration: none;
-    font-weight: 600;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    padding: 0.14rem 0.42rem;
+    gap: 0.24rem;
+    padding: 0.1rem 0.44rem;
     background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 4px;
-    font-size: 0.72rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    font-size: 0.68rem;
+    line-height: 1.25;
     letter-spacing: 0.01em;
     transition: all $transition-fast;
     white-space: nowrap;
@@ -2092,7 +2234,7 @@ $warning-color: #f59e0b;
 
     .phone-icon {
       color: $color-accent;
-      font-size: 0.72rem;
+      font-size: 0.65rem;
     }
 
     &:hover {
@@ -2102,9 +2244,14 @@ $warning-color: #f59e0b;
       text-decoration: none;
     }
 
+    &--empty {
+      color: rgba(255, 255, 255, 0.4);
+      font-style: italic;
+    }
+
     @include mobile {
-      padding: 0.12rem 0.38rem;
-      font-size: 0.7rem;
+      padding: 0.09rem 0.4rem;
+      font-size: 0.65rem;
     }
   }
 
@@ -2145,9 +2292,9 @@ $warning-color: #f59e0b;
   }
 
   &:hover {
-    background: rgba(239, 68, 68, 0.2);
-    border-color: rgba(239, 68, 68, 0.6);
-    color: #ef4444;
+    background: rgba(201, 104, 104, 0.18);
+    border-color: rgba(201, 104, 104, 0.55);
+    color: #c96868;
     transform: scale(1.08);
   }
 
@@ -2156,7 +2303,7 @@ $warning-color: #f59e0b;
   }
 
   &:focus-visible {
-    outline: 2px solid #ef4444;
+    outline: 2px solid #c96868;
     outline-offset: 2px;
   }
 }
@@ -2166,9 +2313,9 @@ $warning-color: #f59e0b;
   align-items: center;
   gap: 0.35rem;
   padding: 0.45rem 1rem;
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  color: #f87171;
+  background: rgba(201, 104, 104, 0.12);
+  border: 1px solid rgba(201, 104, 104, 0.38);
+  color: #d47878;
   border-radius: $radius;
   font-family: inherit;
   font-size: 0.82rem;
@@ -2177,9 +2324,9 @@ $warning-color: #f59e0b;
   transition: all $transition-fast;
 
   &:hover {
-    background: #ef4444;
+    background: #c96868;
     color: #fff;
-    box-shadow: 0 2px 10px rgba(239, 68, 68, 0.35);
+    box-shadow: 0 2px 10px rgba(201, 104, 104, 0.35);
   }
 }
 
@@ -2287,7 +2434,7 @@ $warning-color: #f59e0b;
   &--cancelled {
     background: rgba($error-color, 0.14);
     border: 1px solid rgba($error-color, 0.4);
-    color: #f87171;
+    color: #d47878;
   }
 
   &--noshow {
@@ -2380,7 +2527,7 @@ $warning-color: #f59e0b;
   background: rgba($error-color, 0.1);
   border: 1px solid rgba($error-color, 0.45);
   border-radius: $radius;
-  color: #f87171;
+  color: #d47878;
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 700;
@@ -2857,50 +3004,70 @@ $warning-color: #f59e0b;
 
 .srv-manage-card {
   background: rgba(24, 24, 24, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: $radius-lg;
-  padding: 1.15rem 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-left: 3px solid rgba($color-accent, 0.65);
+  border-radius: 10px;
+  padding: 0.88rem 1rem;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-  transition: border-color $transition-fast;
+  gap: 0.52rem;
+  transition: border-color $transition-fast, background-color $transition-fast;
 
   &:hover {
     border-color: rgba($color-accent, 0.45);
+    border-left-color: $color-accent;
   }
 
   @include mobile {
-    padding: 0.95rem 1rem;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
+    padding: 0.74rem 0.82rem;
+    gap: 0.45rem;
+    border-radius: 9px;
   }
 }
 
-.srv-manage-card__info {
+.srv-manage-card__top,
+.srv-manage-card__bottom {
   display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
+.srv-manage-card__top {
+  align-items: center;
+}
+
+// Fluid title sizing so even full combo package names fit cleanly on one line across phones and tablets
 .srv-manage-card__name {
-  font-size: 1rem;
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(0.78rem, 1.35vw, 0.9rem);
   font-weight: 700;
   color: $color-text;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
   margin: 0;
 
   @include mobile {
-    font-size: 0.94rem;
+    font-size: clamp(0.71rem, 3.2vw, 0.82rem);
+    letter-spacing: -0.015em;
+  }
+
+  @media (max-width: 360px) {
+    font-size: 0.68rem;
+    letter-spacing: -0.02em;
   }
 }
 
 .srv-manage-card__meta {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+  font-size: 0.82rem;
   color: $color-muted;
 
   strong {
@@ -2908,36 +3075,89 @@ $warning-color: #f59e0b;
   }
 
   @include mobile {
-    font-size: 0.8rem;
+    font-size: 0.77rem;
   }
 }
 
 .srv-manage-card__price {
   font-weight: 800;
   color: $color-accent;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+
+  @include mobile {
+    font-size: 0.84rem;
+  }
 }
 
-.srv-manage-card__actions {
-  display: flex;
+// Ultra-compact circular icon buttons matching the agenda card X & pencil style
+.srv-icon-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border-radius: 50%;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all $transition-fast;
 
-  .tbl-btn {
-    white-space: nowrap !important;
+  @include mobile {
+    width: 21px;
+    height: 21px;
+  }
+
+  &__glyph {
+    font-size: 0.7rem;
+    line-height: 1;
+    display: block;
+    transform: translateY(-0.5px);
+  }
+
+  &--delete {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.66rem;
+    font-weight: 700;
+
+    &:hover,
+    &:active,
+    &:focus-visible {
+      background: rgba(201, 104, 104, 0.18);
+      border-color: rgba(201, 104, 104, 0.55);
+      color: #c96868;
+      transform: scale(1.08);
+    }
+  }
+
+  &--edit {
+    background: rgba($color-accent, 0.08);
+    border: 1px solid rgba($color-accent, 0.38);
+    color: $color-accent;
+
+    &:hover,
+    &:active,
+    &:focus-visible {
+      background: $color-accent;
+      border-color: $color-accent;
+      color: #121212;
+      transform: scale(1.08);
+      box-shadow: 0 1px 6px rgba($color-accent, 0.35);
+    }
   }
 
   @include mobile {
-    width: 100%;
-    gap: 0.45rem;
+    width: 22px;
+    height: 22px;
 
-    .tbl-btn {
-      flex: 1;
-      text-align: center;
-      justify-content: center;
-      padding: 0.46rem 0.55rem;
-      font-size: 0.74rem;
-      white-space: nowrap !important;
+    &--delete {
+      font-size: 0.62rem;
+    }
+
+    &__glyph {
+      font-size: 0.65rem;
     }
   }
 }
@@ -3402,89 +3622,174 @@ $warning-color: #f59e0b;
   }
 }
 
+// Unified Gang Style obsidian + brushed-gold panel for active breaks, days off & extra hours
 .active-blocks-panel {
-  background: rgba(24, 24, 24, 0.94);
-  border: 1px solid rgba($warning-color, 0.35);
+  background: rgba(20, 20, 20, 0.92);
+  border: 1px solid rgba($color-accent, 0.28);
   border-radius: $radius-lg;
-  padding: 1.15rem 1.35rem;
+  padding: 1.15rem 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+
+  @include mobile {
+    padding: 0.95rem 0.9rem;
+    gap: 0.7rem;
+  }
 }
 
 .active-blocks-panel__head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
 }
 
 .active-blocks-panel__title {
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: #fbbf24;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: $color-text;
+  letter-spacing: 0.01em;
+}
+
+.panel-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 0.42rem;
+  border-radius: 999px;
+  background: rgba($color-accent, 0.14);
+  border: 1px solid rgba($color-accent, 0.48);
+  color: $color-accent;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .active-blocks-panel__hint {
   font-size: 0.78rem;
   color: $color-muted;
+  line-height: 1.4;
 }
 
 .active-blocks-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 0.7rem;
 
   @include mobile {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
   }
 }
 
 .active-block-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: $radius;
-  padding: 0.85rem 1rem;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-left: 3px solid rgba($color-accent, 0.72);
+  border-radius: 8px;
+  padding: 0.78rem 0.9rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.85rem;
+  gap: 0.75rem;
+  transition: border-color $transition-fast, background-color $transition-fast;
+
+  &:hover {
+    border-color: rgba($color-accent, 0.42);
+    background: rgba(255, 255, 255, 0.04);
+  }
 
   @include mobile {
-    padding: 0.75rem 0.85rem;
-    flex-wrap: wrap;
-    gap: 0.65rem;
+    padding: 0.72rem 0.8rem;
+    gap: 0.6rem;
   }
 }
 
 .active-block-card__info {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.22rem;
+  min-width: 0;
+  flex: 1;
 }
 
 .active-block-card__top {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.block-type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  background: rgba($color-accent, 0.12);
+  border: 1px solid rgba($color-accent, 0.42);
+  color: $color-accent;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &--extra {
+    background: rgba($color-accent, 0.18);
+    border-color: rgba($color-accent, 0.6);
+  }
 }
 
 .active-block-card__time {
-  font-size: 0.88rem;
-  font-weight: 800;
+  font-size: 0.84rem;
+  font-weight: 700;
   color: $color-text;
+  font-variant-numeric: tabular-nums;
 }
 
 .active-block-card__date {
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: $color-accent;
 }
 
 .active-block-card__reason {
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: $color-muted;
+}
+
+.btn-unblock-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  background: rgba($color-accent, 0.08);
+  border: 1px solid rgba($color-accent, 0.48);
+  color: $color-accent;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all $transition-fast;
+
+  &:hover,
+  &:active {
+    background: rgba(201, 104, 104, 0.16);
+    border-color: rgba(201, 104, 104, 0.55);
+    color: #d47878;
+  }
 }
 
 // Floating In-App Realtime Notification Toast
@@ -3635,13 +3940,13 @@ $warning-color: #f59e0b;
   }
 
   &--noshow {
-    background: rgba(239, 68, 68, 0.12);
-    border-color: rgba(239, 68, 68, 0.35);
-    color: #f87171;
+    background: rgba(201, 104, 104, 0.12);
+    border-color: rgba(201, 104, 104, 0.35);
+    color: #d47878;
 
     &:hover {
-      background: rgba(239, 68, 68, 0.22);
-      border-color: #f87171;
+      background: rgba(201, 104, 104, 0.22);
+      border-color: #d47878;
     }
   }
 
@@ -3675,9 +3980,9 @@ $warning-color: #f59e0b;
   }
 
   &--noshow {
-    background: rgba(239, 68, 68, 0.15);
-    color: #f87171;
-    border: 1px solid rgba(239, 68, 68, 0.3);
+    background: rgba(201, 104, 104, 0.15);
+    color: #d47878;
+    border: 1px solid rgba(201, 104, 104, 0.3);
   }
 }
 
@@ -3703,8 +4008,8 @@ $warning-color: #f59e0b;
 
 .blocked-client-card {
   background: rgba(22, 22, 22, 0.88);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  border-left: 3px solid #ef4444;
+  border: 1px solid rgba(201, 104, 104, 0.35);
+  border-left: 3px solid #c96868;
   border-radius: 8px;
   padding: 0.85rem 1rem;
   display: flex;
@@ -3728,7 +4033,7 @@ $warning-color: #f59e0b;
 
   &__icon {
     font-size: 1rem;
-    color: #ef4444;
+    color: #c96868;
   }
 
   &__name {
@@ -3741,8 +4046,8 @@ $warning-color: #f59e0b;
     display: inline-block;
     font-size: 0.65rem;
     font-weight: 600;
-    color: #f87171;
-    background: rgba(239, 68, 68, 0.15);
+    color: #d47878;
+    background: rgba(201, 104, 104, 0.15);
     padding: 0.12rem 0.35rem;
     border-radius: 4px;
     margin-left: 0.35rem;
@@ -3835,28 +4140,23 @@ $warning-color: #f59e0b;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.22rem;
-  padding: 0.14rem 0.44rem;
-  font-family: inherit;
-  font-size: 0.62rem;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  text-decoration: none;
-  border-radius: 4px;
-  border: 1px solid rgba($color-accent, 0.4);
-  background: rgba($color-accent, 0.09);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba($color-accent, 0.35);
+  background: rgba($color-accent, 0.08);
   color: $color-accent;
   cursor: pointer;
   transition: all $transition-fast;
-  white-space: nowrap;
   flex-shrink: 0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  line-height: 1;
 
   .card-edit-btn__icon {
-    font-size: 0.65rem;
+    font-size: 0.68rem;
     line-height: 1;
+    display: block;
+    transform: translateY(-0.5px);
   }
 
   &:hover,
@@ -3865,74 +4165,25 @@ $warning-color: #f59e0b;
     background: $color-accent;
     border-color: $color-accent;
     color: #121212;
-    text-decoration: none;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba($color-accent, 0.35);
+    transform: scale(1.08);
+    box-shadow: 0 1px 6px rgba($color-accent, 0.35);
   }
 
   @include mobile {
-    padding: 0.12rem 0.38rem;
-    font-size: 0.6rem;
-    gap: 0.18rem;
-  }
-}
+    width: 20px;
+    height: 20px;
 
-.card-whatsapp-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.22rem;
-  padding: 0.14rem 0.44rem;
-  font-family: inherit;
-  font-size: 0.62rem;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  text-decoration: none;
-  border-radius: 4px;
-  border: 1px solid rgba(37, 211, 102, 0.32);
-  background: rgba(37, 211, 102, 0.06);
-  color: #4ade80;
-  cursor: pointer;
-  transition: all $transition-fast;
-  white-space: nowrap;
-  flex-shrink: 0;
-
-  .wa-svg-icon {
-    width: 10px;
-    height: 10px;
-    flex-shrink: 0;
-  }
-
-  &:hover,
-  &:active,
-  &:focus-visible {
-    background: rgba(37, 211, 102, 0.2);
-    border-color: #22c55e;
-    color: #ffffff;
-    text-decoration: none;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(34, 197, 94, 0.3);
-  }
-
-  @include mobile {
-    padding: 0.12rem 0.38rem;
-    font-size: 0.6rem;
-    gap: 0.18rem;
-
-    .wa-svg-icon {
-      width: 9px;
-      height: 9px;
+    .card-edit-btn__icon {
+      font-size: 0.64rem;
     }
   }
 }
 
 // Conflict Warning Alert inside Block Interval Modal
 .block-conflict-alert {
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.45);
-  border-left: 4px solid #ef4444;
+  background: rgba(201, 104, 104, 0.08);
+  border: 1px solid rgba(201, 104, 104, 0.45);
+  border-left: 4px solid #c96868;
   border-radius: $radius;
   padding: 1rem 1.15rem;
   margin-top: 0.5rem;
@@ -3944,13 +4195,13 @@ $warning-color: #f59e0b;
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    color: #fca5a5;
+    color: #d47878;
     font-size: 0.9rem;
   }
 
   &__icon {
     font-size: 1.1rem;
-    color: #ef4444;
+    color: #c96868;
   }
 
   &__list {

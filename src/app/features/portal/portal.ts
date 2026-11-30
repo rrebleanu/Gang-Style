@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { BarberService } from '../../core/services/barber.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { ServiceCatalogService } from '../../core/services/service-catalog.service';
+import { ServiceCatalogService, normalizePhoneNumber } from '../../core/services/service-catalog.service';
 import { ErrorHandlerService } from '../../core/services/error-handler.service';
 import { TwoFactorModal } from '../../shared/components/two-factor-modal/two-factor-modal';
 import { Barber } from '../../shared/models/barber.model';
@@ -212,7 +212,6 @@ export class Portal implements OnInit, OnDestroy {
         slug: slug,
         name: this.authService.sanitizeDisplayName(user.displayName) || (slug ? slug.charAt(0).toUpperCase() + slug.slice(1) : 'Frizer'),
         bio: 'Frizer profesionist Gang Style',
-        photoUrl: '/images/gangstyle.jpg',
         phone: user.phone || '0770 426 308',
         specialties: ['Tuns Modern', 'Aranjat Barbă'],
         portfolio: [],
@@ -499,24 +498,32 @@ export class Portal implements OnInit, OnDestroy {
     if (typeof window === 'undefined') return;
     this.stopAppointmentPoller();
 
-    // Poll every 6 seconds for newly arrived client online bookings & real-time clock advancement
+    // Poll every 6 seconds against the Spring Boot API for newly arrived client online bookings
     this.pollIntervalId = setInterval(() => {
       this.currentTimestamp.set(Date.now());
       if (this.viewMode() !== 'BARBER') return;
       const slug = this.selectedBarberSlug();
       if (!slug) return;
 
-      const currentList = this.catalogService.getAppointmentsByBarber(slug);
-      for (const apt of currentList) {
-        if (!this.knownAppointmentIds.has(apt.id)) {
-          this.knownAppointmentIds.add(apt.id);
-          // Strictly trigger notifications ONLY for ONLINE bookings from clients, NEVER for manual PHONE entries
-          if (!apt.source || apt.source === 'ONLINE') {
-            this.notificationService.broadcastNewAppointment(apt);
-            this.refreshAllData();
+      this.catalogService.fetchBarberAppointmentsApi(slug).subscribe({
+        next: (currentList) => {
+          let hasNewBooking = false;
+          for (const apt of currentList) {
+            if (!this.knownAppointmentIds.has(apt.id)) {
+              this.knownAppointmentIds.add(apt.id);
+              // Strictly trigger notifications ONLY for ONLINE bookings from clients, NEVER for manual PHONE entries
+              if (!apt.source || apt.source === 'ONLINE') {
+                this.notificationService.broadcastNewAppointment(apt);
+                hasNewBooking = true;
+              }
+            }
           }
-        }
-      }
+          this.barberAppointments.set(currentList);
+          if (hasNewBooking) {
+            this.barberActiveBlocks.set(this.catalogService.getActiveBlocksForBarber(slug));
+          }
+        },
+      });
     }, 6000);
   }
 
@@ -537,10 +544,28 @@ export class Portal implements OnInit, OnDestroy {
     } else {
       this.notificationService.clearMonitoredBarber();
     }
+
+    // Immediate local cache render followed by live MongoDB synchronization from Spring Boot API
     this.appointments.set(this.catalogService.getAppointmentsByEmail(email, phone));
     this.barberAppointments.set(slug ? this.catalogService.getAppointmentsByBarber(slug) : []);
     this.barberActiveBlocks.set(this.catalogService.getActiveBlocksForBarber(slug));
     this.barberExtraAvailabilities.set(this.catalogService.getExtraAvailabilityForBarber(slug));
+
+    if (this.viewMode() === 'BARBER' && slug) {
+      this.catalogService.fetchBarberAppointmentsApi(slug).subscribe({
+        next: (liveList) => {
+          liveList.forEach((apt) => this.knownAppointmentIds.add(apt.id));
+          this.barberAppointments.set(liveList);
+          this.barberActiveBlocks.set(this.catalogService.getActiveBlocksForBarber(slug));
+        },
+      });
+    } else if (email) {
+      this.catalogService.fetchMyAppointmentsApi(email, phone).subscribe({
+        next: (liveClientList) => {
+          this.appointments.set(liveClientList);
+        },
+      });
+    }
 
     const schedule = this.catalogService.getBarberSchedule(slug);
     this.barberScheduleMode.set(schedule.mode);
@@ -616,20 +641,12 @@ export class Portal implements OnInit, OnDestroy {
    */
   formatDisplayPhone(phone: string | null | undefined): string {
     if (!phone || phone.trim() === 'Fără număr') return 'Fără număr';
-    let cleaned = phone.replace(/\s+/g, '').replace(/[^0-9+]/g, '');
-    if (!cleaned) return 'Fără număr';
-    if (cleaned.startsWith('+400')) {
-      cleaned = cleaned.substring(3); // strips +40, keeps single 0
-    } else if (cleaned.startsWith('+40')) {
-      cleaned = '0' + cleaned.substring(3);
-    } else if (!cleaned.startsWith('0')) {
-      cleaned = '0' + cleaned;
-    }
+    const norm = normalizePhoneNumber(phone);
     // Format Romanian standard 10-digit mobile number: 07XX XXX XXX
-    if (cleaned.length === 10) {
-      return `${cleaned.substring(0, 4)} ${cleaned.substring(4, 7)} ${cleaned.substring(7)}`;
+    if (norm.length === 10 && norm.startsWith('0')) {
+      return `${norm.substring(0, 4)} ${norm.substring(4, 7)} ${norm.substring(7)}`;
     }
-    return cleaned;
+    return norm || phone;
   }
 
   /**
@@ -637,59 +654,11 @@ export class Portal implements OnInit, OnDestroy {
    */
   getTelHref(phone: string | null | undefined): string {
     if (!phone) return 'tel:';
-    let cleaned = phone.replace(/\s+/g, '').replace(/[^0-9+]/g, '');
-    if (cleaned.startsWith('+400')) {
-      cleaned = '+40' + cleaned.substring(4);
-    } else if (cleaned.startsWith('0')) {
-      cleaned = '+40' + cleaned.substring(1);
-    } else if (!cleaned.startsWith('+')) {
-      cleaned = '+40' + cleaned;
+    const norm = normalizePhoneNumber(phone);
+    if (norm.length === 10 && norm.startsWith('0')) {
+      return 'tel:+40' + norm.substring(1);
     }
-    return 'tel:' + cleaned;
-  }
-
-  /**
-   * Builds a dynamic WhatsApp direct chat URL (wa.me) addressed to the client's phone number,
-   * pre-populated with a modern, polite, personalized thank-you message and the barber's direct online booking link.
-   */
-  getWhatsAppInviteHref(apt: AppointmentRecord): string {
-    let digits = (apt.clientPhone || '').replace(/\D/g, '');
-    if (digits.startsWith('0040')) {
-      digits = '40' + digits.substring(4);
-    } else if (digits.startsWith('400') && digits.length === 12) {
-      digits = '40' + digits.substring(3);
-    } else if (digits.startsWith('0')) {
-      digits = '40' + digits.substring(1);
-    } else if (digits.length > 0 && !digits.startsWith('40')) {
-      digits = '40' + digits;
-    }
-
-    // Determine clean client first name (prenume), capitalized without errors
-    let rawFirst = (apt.clientFirstName || '').trim();
-    if (!rawFirst && apt.clientLastName) {
-      const parts = apt.clientLastName.trim().split(/\s+/);
-      rawFirst = parts.length > 1 ? parts[parts.length - 1] : parts[0];
-    }
-    const token = rawFirst.split(/\s+/)[0] || '';
-    const firstName = token ? token.charAt(0).toUpperCase() + token.slice(1) : '';
-    const greeting = firstName ? `Salut, ${firstName}!` : 'Salut!';
-
-    const barber = this.currentBarber();
-    const barberSlug = (apt.barberSlug || barber?.slug || 'filip').trim().toLowerCase();
-    const barberName = (apt.barberName || barber?.name || 'Filip').trim();
-    const origin =
-      typeof window !== 'undefined' && window.location?.origin
-        ? window.location.origin
-        : 'https://gangstyle.ro';
-    const bookingUrl = `${origin}/${barberSlug}`;
-
-    const message =
-      `${greeting} Mulțumesc pentru vizită la Gang Style, sper că ți-a plăcut cum a ieșit tunsoarea, mi-a făcut plăcere! 💈\n\n` +
-      `Îți las aici linkul meu direct: următoarele programări le poți face oricând online pe site, și tot pe acesta îl poți trimite mai departe dacă te întreabă prietenii unde te-ai tuns:\n\n` +
-      `✂️ Frizerul meu: ${barberName} (Gang Style)\n` +
-      `🔗 Link acces programare: ${bookingUrl}`;
-
-    return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+    return 'tel:' + (norm ? '+40' + norm : '');
   }
 
   getStatusLabel(apt: AppointmentRecord): string {
@@ -756,15 +725,21 @@ export class Portal implements OnInit, OnDestroy {
       return;
     }
 
-    const ok = this.catalogService.cancelAppointment(target.id);
     this.appointmentToCancel.set(null);
-
-    if (ok) {
-      this.refreshAllData();
-      this.showFeedback(
-        `Programarea la ${target.barberName} (${target.dateLabel}, ${target.startTime}) a fost anulată cu succes.`
-      );
-    }
+    this.catalogService.cancelAppointmentApi(target.id).subscribe({
+      next: (ok) => {
+        if (ok) {
+          this.refreshAllData();
+          this.showFeedback(
+            `Programarea la ${target.barberName} din ${target.dateLabel}, ora ${target.startTime}, a fost anulată.`
+          );
+        }
+      },
+      error: (err) => {
+        const appError = this.errorHandler.handleBarberPortalError(err);
+        this.showFeedback(appError.message);
+      },
+    });
   }
 
   rescheduleOneClick(apt: AppointmentRecord): void {
@@ -828,23 +803,23 @@ export class Portal implements OnInit, OnDestroy {
 
     if (isNowBlocked) {
       this.showFeedback(
-        `⚠️ Clientul ${apt.clientLastName} are ${currentNoShows} neprezentări! Programările online au fost blocate automat (trebuie să sune la salon).`
+        `Clientul ${apt.clientLastName} are ${currentNoShows} neprezentări. Programările online au fost blocate automat.`
       );
       return;
     }
 
     const labels: Record<AppointmentRecord['status'], string> = {
-      COMPLETED: 'marcată ca Finalizată',
-      NO_SHOW: `marcată ca Neprezentare (${currentNoShows}/2 neprezentări)`,
+      COMPLETED: 'marcată ca finalizată',
+      NO_SHOW: `marcată ca neprezentare · ${currentNoShows} din 2`,
       CANCELLED:
         apt.source === 'BLOCKED'
-          ? 'deblocată, iar intervalul este din nou liber pe site'
-          : 'anulată, iar locul a fost eliberat pe site',
+          ? 'deblocată, iar intervalul este din nou liber'
+          : 'anulată, iar locul a fost eliberat',
       CONFIRMED: 'reconfirmată',
     };
 
     this.showFeedback(
-      `Programarea de la ${apt.startTime} - ${apt.endTime} a fost ${labels[status]}.`
+      `Programarea de la ${apt.startTime} – ${apt.endTime} a fost ${labels[status]}.`
     );
   }
 
@@ -854,7 +829,7 @@ export class Portal implements OnInit, OnDestroy {
     if (ok) {
       this.refreshAllData();
       this.showFeedback(
-        `Accesul online pentru ${entry.clientName} (${entry.clientPhone}) a fost deblocat. Clientul se poate programa din nou online.`
+        `Accesul online pentru ${entry.clientName} a fost deblocat.`
       );
     }
   }
@@ -1053,53 +1028,87 @@ export class Portal implements OnInit, OnDestroy {
     const lastName = nameParts[0] ?? 'Client';
     const firstName = nameParts.slice(1).join(' ') || '';
     const rawPhone = val.clientPhone ? val.clientPhone.trim() : '';
-    const cleanPhone = rawPhone.length > 0 ? rawPhone : 'Fără număr';
+    const cleanPhone = rawPhone.length > 0 ? (normalizePhoneNumber(rawPhone) || rawPhone) : 'Fără număr';
 
-    const created = this.catalogService.createAppointment({
-      barberSlug: barber.slug,
-      barberName: barber.name,
-      barberPhotoUrl: barber.photoUrl,
-      serviceId: service.id,
-      serviceName: service.name,
-      durationMinutes: service.durationMinutes,
-      slotMinutes: service.slotMinutes,
-      priceRon: service.priceRon,
-      dateIso: val.dateIso,
-      dateLabel: this.formatIsoToRoLabel(val.dateIso),
-      startTime: slot.startTime,
-      endTime: slot.endTime,
-      clientFirstName: firstName,
-      clientLastName: lastName,
-      clientEmail: 'manual@gangstyle.ro',
-      clientPhone: cleanPhone,
-      notes: val.notes.trim(),
-      source: 'PHONE',
-    });
-
-    if (created && created.id) {
-      this.knownAppointmentIds.add(created.id);
-    }
-
-    this.phoneModalOpen.set(false);
-    this.refreshAllData();
-    this.showFeedback(
-      `Programarea manuală pentru ${val.clientName} (${slot.label}) a fost adăugată și ora a fost ocupată pe site!`
-    );
+    this.catalogService
+      .createAppointmentApi({
+        barberSlug: barber.slug,
+        barberName: barber.name,
+        serviceId: service.id,
+        serviceName: service.name,
+        durationMinutes: service.durationMinutes,
+        slotMinutes: service.slotMinutes,
+        priceRon: service.priceRon,
+        dateIso: val.dateIso,
+        dateLabel: this.formatIsoToRoLabel(val.dateIso),
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        clientFirstName: firstName,
+        clientLastName: lastName,
+        clientEmail: 'manual@gangstyle.ro',
+        clientPhone: cleanPhone,
+        notes: val.notes.trim(),
+        source: 'PHONE',
+      })
+      .subscribe({
+        next: (created) => {
+          if (created && created.id) {
+            this.knownAppointmentIds.add(created.id);
+          }
+          this.phoneModalOpen.set(false);
+          this.refreshAllData();
+          this.showFeedback(
+            `Programarea manuală pentru ${val.clientName} (${slot.label}) a fost salvată în baza de date!`
+          );
+        },
+        error: (err) => {
+          const appError = this.errorHandler.handleBarberPortalError(err);
+          this.showFeedback(appError.message);
+        },
+      });
   }
 
-  // Opens the block interval / day off / vacation modal
+  // Finds the next actual working day (YYYY-MM-DD) based on the barber's real active schedule
+  private findNextRealWorkingDateIso(barberSlug: string, startOffsetDays = 0): string {
+    const cursor = new Date();
+    cursor.setDate(cursor.getDate() + startOffsetDays);
+    for (let i = 0; i < 30; i++) {
+      const yyyy = cursor.getFullYear();
+      const mm = String(cursor.getMonth() + 1).padStart(2, '0');
+      const dd = String(cursor.getDate()).padStart(2, '0');
+      const iso = `${yyyy}-${mm}-${dd}`;
+      if (this.catalogService.getEffectiveDayHours(barberSlug, iso).working) {
+        return iso;
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return this.workingDays()[0]?.iso ?? '';
+  }
+
+  // Opens the block interval / day off / vacation modal defaulting to a real working day
   openBlockModal(): void {
-    const days = this.workingDays();
-    const defaultDateIso =
-      this.barberDateFilter() !== 'ALL'
-        ? this.barberDateFilter()
-        : (days[0]?.iso ?? '');
-    const defaultEndIso = days[2]?.iso ?? defaultDateIso;
+    const barber = this.currentBarber();
+    const slug = barber?.slug ?? '';
+    const filterIso = this.barberDateFilter();
+    const isFilterWorking =
+      filterIso !== 'ALL' &&
+      slug &&
+      this.catalogService.getEffectiveDayHours(slug, filterIso).working;
+
+    const defaultDateIso = isFilterWorking
+      ? filterIso
+      : slug
+        ? this.findNextRealWorkingDateIso(slug, 0)
+        : (this.workingDays()[0]?.iso ?? '');
+
+    const defaultEndIso = slug
+      ? this.findNextRealWorkingDateIso(slug, 3)
+      : (this.workingDays()[2]?.iso ?? defaultDateIso);
 
     this.blockIntervalForm.reset({
       blockType: 'INTERVAL',
       dateIso: defaultDateIso,
-      endDateIso: defaultEndIso,
+      endDateIso: defaultEndIso >= defaultDateIso ? defaultEndIso : defaultDateIso,
       startTime: '13:00',
       endTime: '14:00',
       reason: 'Pauză de masă',
@@ -1156,18 +1165,56 @@ export class Portal implements OnInit, OnDestroy {
     }
 
     const val = this.blockIntervalForm.getRawValue();
-    const startTime = val.blockType === 'FULL_DAY' ? '10:00' : val.startTime;
-    const endTime = val.blockType === 'FULL_DAY' ? '18:00' : val.endTime;
+    const dayHours = this.catalogService.getEffectiveDayHours(barber.slug, val.dateIso);
+    const startTime = val.blockType === 'FULL_DAY' ? dayHours.startTime : val.startTime;
+    const endTime = val.blockType === 'FULL_DAY' ? dayHours.endTime : val.endTime;
 
     if (val.blockType === 'VACATION') {
       const endIso = val.endDateIso || val.dateIso;
       if (endIso < val.dateIso) {
-        this.showFeedback('Data de sfârșit a concediului trebuie să fie după data de început.');
+        this.showFeedback('Data de sfârșit trebuie să fie după data de început.');
         return;
       }
-    } else if (val.blockType === 'INTERVAL' && startTime >= endTime) {
-      this.showFeedback('Ora de sfârșit trebuie să fie după ora de început.');
-      return;
+      // Verify at least one day in the vacation range is an actual working day
+      const [sy, sm, sd] = val.dateIso.split('-').map(Number);
+      const [ey, em, ed] = endIso.split('-').map(Number);
+      const cursor = new Date(sy, sm - 1, sd);
+      const endDate = new Date(ey, em - 1, ed);
+      let hasWorkingDay = false;
+      let guard = 0;
+      while (cursor.getTime() <= endDate.getTime() && guard < 60) {
+        const iso = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+        if (this.catalogService.getEffectiveDayHours(barber.slug, iso).working) {
+          hasWorkingDay = true;
+          break;
+        }
+        cursor.setDate(cursor.getDate() + 1);
+        guard++;
+      }
+      if (!hasWorkingDay) {
+        this.showFeedback('Perioada aleasă conține doar zile deja libere în programul tău.');
+        return;
+      }
+    } else {
+      // Prevent blocking a day that is already non-working in the barber's real active schedule
+      if (!dayHours.working) {
+        this.showFeedback(
+          `${this.formatIsoToRoLabel(val.dateIso)} este deja zi liberă în programul tău.`
+        );
+        return;
+      }
+      if (val.blockType === 'INTERVAL') {
+        if (startTime >= endTime) {
+          this.showFeedback('Ora de sfârșit trebuie să fie după ora de început.');
+          return;
+        }
+        if (endTime <= dayHours.startTime || startTime >= dayHours.endTime) {
+          this.showFeedback(
+            `Intervalul este în afara programului tău de lucru: ${dayHours.startTime} – ${dayHours.endTime}.`
+          );
+          return;
+        }
+      }
     }
 
     // Check if there are already scheduled clients in this interval before applying the block
@@ -1189,10 +1236,9 @@ export class Portal implements OnInit, OnDestroy {
 
     if (val.blockType === 'VACATION') {
       const endIso = val.endDateIso || val.dateIso;
-      const created = this.catalogService.blockVacationRange({
+      this.catalogService.blockVacationRange({
         barberSlug: barber.slug,
         barberName: barber.name,
-        barberPhotoUrl: barber.photoUrl,
         startDateIso: val.dateIso,
         endDateIso: endIso,
         reason: val.reason.trim() || 'Concediu',
@@ -1202,7 +1248,7 @@ export class Portal implements OnInit, OnDestroy {
       this.blockModalOpen.set(false);
       this.refreshAllData();
       this.showFeedback(
-        `Concediul (${this.formatIsoToRoLabel(val.dateIso)} – ${this.formatIsoToRoLabel(endIso)}, ${created.length} zile) a fost blocat pentru ${barber.name}.`
+        `Concediu blocat: ${this.formatIsoToRoLabel(val.dateIso)} – ${this.formatIsoToRoLabel(endIso)}`
       );
       return;
     }
@@ -1210,7 +1256,6 @@ export class Portal implements OnInit, OnDestroy {
     this.catalogService.blockTimeInterval({
       barberSlug: barber.slug,
       barberName: barber.name,
-      barberPhotoUrl: barber.photoUrl,
       dateIso: val.dateIso,
       dateLabel: this.formatIsoToRoLabel(val.dateIso),
       startTime,
@@ -1224,8 +1269,8 @@ export class Portal implements OnInit, OnDestroy {
     this.refreshAllData();
     this.showFeedback(
       val.blockType === 'FULL_DAY'
-        ? `Ziua (${this.formatIsoToRoLabel(val.dateIso)}) a fost blocată complet pentru ${barber.name}.`
-        : `Intervalul ${startTime} - ${endTime} (${this.formatIsoToRoLabel(val.dateIso)}) a fost blocat pentru ${barber.name}.`
+        ? `Zi blocată: ${this.formatIsoToRoLabel(val.dateIso)}`
+        : `Interval blocat: ${startTime} – ${endTime}, ${this.formatIsoToRoLabel(val.dateIso)}`
     );
   }
 
@@ -1238,9 +1283,7 @@ export class Portal implements OnInit, OnDestroy {
     const ok = this.catalogService.removeBarberBlock(block.id);
     if (ok) {
       this.refreshAllData();
-      this.showFeedback(
-        `Blocajul (${block.label} · ${block.timeLabel}) a fost eliminat, iar orele sunt din nou disponibile pentru clienți.`
-      );
+      this.showFeedback(`Interval deblocat: ${block.label}`);
     }
   }
 
@@ -1298,7 +1341,7 @@ export class Portal implements OnInit, OnDestroy {
     this.extraAvailModalOpen.set(false);
     this.refreshAllData();
     this.showFeedback(
-      `Disponibilitatea suplimentară (${created.dateLabel}, ${created.startTime} – ${created.endTime}) a fost deschisă pe site pentru ${barber.name}!`
+      `Program extra adăugat: ${created.dateLabel}, ${created.startTime} – ${created.endTime}`
     );
   }
 
@@ -1306,9 +1349,7 @@ export class Portal implements OnInit, OnDestroy {
     const ok = this.catalogService.removeExtraAvailability(item.id);
     if (ok) {
       this.refreshAllData();
-      this.showFeedback(
-        `Disponibilitatea suplimentară din ${item.dateLabel} (${item.startTime} – ${item.endTime}) a fost eliminată.`
-      );
+      this.showFeedback(`Program extra eliminat: ${item.dateLabel}`);
     }
   }
 
@@ -1395,7 +1436,7 @@ export class Portal implements OnInit, OnDestroy {
 
     const val = this.editAppointmentForm.getRawValue();
     const selectedSrv = this.barberServices().find((s) => s.id === val.serviceId);
-    const updated = this.catalogService.updateAppointment(currentApt.id, {
+    const changes = {
       dateIso: val.dateIso,
       dateLabel: this.formatIsoToRoLabel(val.dateIso),
       startTime: val.startTime,
@@ -1404,15 +1445,23 @@ export class Portal implements OnInit, OnDestroy {
       durationMinutes: selectedSrv?.durationMinutes,
       priceRon: selectedSrv?.priceRon,
       notes: val.notes,
-    });
+    };
 
-    this.closeEditAppointmentModal();
-    if (updated) {
-      this.refreshAllData();
-      this.showFeedback(
-        `Programarea pentru ${updated.clientLastName} ${updated.clientFirstName} a fost mutată pe ${updated.dateLabel} (${updated.startTime} – ${updated.endTime}).`
-      );
-    }
+    this.catalogService.updateAppointmentApi(currentApt.id, changes).subscribe({
+      next: (updated) => {
+        this.closeEditAppointmentModal();
+        if (updated) {
+          this.refreshAllData();
+          this.showFeedback(
+            `Programarea pentru ${updated.clientLastName} ${updated.clientFirstName} a fost mutată pe ${updated.dateLabel} (${updated.startTime} – ${updated.endTime}).`
+          );
+        }
+      },
+      error: (err) => {
+        const appError = this.errorHandler.handleBarberPortalError(err);
+        this.showFeedback(appError.message);
+      },
+    });
   }
 
   // Opens modal to manually block an unreliable client who failed to show up (rare 1% case)
@@ -1478,11 +1527,11 @@ export class Portal implements OnInit, OnDestroy {
 
     if (mode === 'STANDARD') {
       this.showFeedback(
-        `Programul Standard al Salonului (Luni – Vineri, 10:00 – 18:00) este acum activ pentru ${barberName}.`
+        'Programul standard (Luni–Vineri, 10:00–18:00) a fost activat.'
       );
     } else {
       this.showFeedback(
-        `Modul „Program Personalizat” a fost selectat pentru ${barberName}. Configurează zilele mai jos și apasă Salvează.`
+        'Program personalizat selectat. Configurează zilele și apasă Salvează.'
       );
     }
   }
@@ -1533,9 +1582,7 @@ export class Portal implements OnInit, OnDestroy {
     if (this.phoneModalOpen()) {
       this.recomputePhoneModalSlots();
     }
-    this.showFeedback(
-      `Programul personalizat pentru ${barberName} a fost salvat! Intervalele disponibile pentru clienți s-au actualizat.`
-    );
+    this.showFeedback('Programul personalizat a fost salvat.');
   }
 
   // Opens modal for Barber to Add or Edit a Service & Price
@@ -1664,15 +1711,21 @@ export class Portal implements OnInit, OnDestroy {
       return;
     }
 
-    const ok = this.catalogService.cancelAppointment(target.id);
     this.appointmentToDelete.set(null);
-
-    if (ok) {
-      this.refreshAllData();
-      this.showFeedback(
-        `Programarea pentru ${target.clientLastName} ${target.clientFirstName} (${target.startTime} - ${target.endTime}) a fost ștearsă, iar intervalul a fost eliberat.`
-      );
-    }
+    this.catalogService.cancelAppointmentApi(target.id).subscribe({
+      next: (ok) => {
+        if (ok) {
+          this.refreshAllData();
+          this.showFeedback(
+            `Programarea pentru ${target.clientLastName} ${target.clientFirstName} (${target.startTime} - ${target.endTime}) a fost ștearsă, iar intervalul a fost eliberat.`
+          );
+        }
+      },
+      error: (err) => {
+        const appError = this.errorHandler.handleBarberPortalError(err);
+        this.showFeedback(appError.message);
+      },
+    });
   }
 
   closeAllModals(): void {
@@ -1705,9 +1758,17 @@ export class Portal implements OnInit, OnDestroy {
     this.router.navigate(['/']);
   }
 
+  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
+
   private showFeedback(msg: string): void {
     this.feedbackMessage.set(msg);
-    setTimeout(() => this.feedbackMessage.set(null), 5000);
+    if (this.feedbackTimer) {
+      clearTimeout(this.feedbackTimer);
+    }
+    this.feedbackTimer = setTimeout(() => {
+      this.feedbackMessage.set(null);
+      this.feedbackTimer = null;
+    }, 3500);
   }
 
   private formatIsoToRoLabel(iso: string): string {

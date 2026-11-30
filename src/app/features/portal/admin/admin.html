@@ -14,9 +14,15 @@
       </div>
     </div>
 
-    <!-- Feedback banner -->
+    <!-- Discreet floating feedback toast (click to dismiss) -->
     @if (feedbackMessage(); as msg) {
-      <div class="admin-alert" role="status" aria-live="polite">
+      <div
+        class="admin-alert"
+        role="status"
+        aria-live="polite"
+        title="Apasă pentru a închide"
+        (click)="feedbackMessage.set(null)"
+      >
         <span class="admin-alert__icon">&#10003;</span>
         <span>{{ msg }}</span>
       </div>
@@ -27,9 +33,9 @@
       <div class="admin-header__top">
         <div>
           <span class="admin-header__tag">Control Salon &middot; Gang Style Giurgiu</span>
-          <h1 class="admin-header__title">Management Salon</h1>
+          <h1 class="admin-header__title">Panou Administrator</h1>
           <p class="admin-header__sub">
-            Gestionare Pachete de Servicii &amp; Prețuri și Lista Blacklist
+            Servicii, programări, clienți și restricții într-un singur loc
           </p>
         </div>
 
@@ -39,21 +45,21 @@
             class="btn-primary-gold"
             (click)="openServiceModal()"
           >
-            + Adaugă Pachet Serviciu
+            + Adaugă Serviciu
           </button>
           <button
             type="button"
             class="btn-outline-gold"
             (click)="openBlacklistModal()"
           >
-            + Adaugă în Blacklist
+            + Blochează Client
           </button>
           <button
             type="button"
             class="btn-outline-gold"
             (click)="openTwoFactorModal()"
           >
-            {{ authService.currentUser()?.twoFactorEnabled ? '✓ Siguranță Cont (Activ)' : 'Siguranță Cont' }}
+            {{ authService.currentUser()?.twoFactorEnabled ? '✓ Siguranță Cont Activă' : 'Siguranță Cont' }}
           </button>
         </div>
       </div>
@@ -61,19 +67,23 @@
       <div class="admin-kpi-grid">
         <div class="kpi-box">
           <span class="kpi-box__val">{{ services().length }}</span>
-          <span class="kpi-box__label">Pachete Servicii Active</span>
+          <span class="kpi-box__label">Servicii Active</span>
+          <span class="kpi-box__hint">Pachete disponibile</span>
         </div>
         <div class="kpi-box">
           <span class="kpi-box__val">{{ totalActiveAppointments() }}</span>
-          <span class="kpi-box__label">Programări Online &amp; Manuale</span>
+          <span class="kpi-box__label">Total Programări</span>
+          <span class="kpi-box__hint">Online și telefonice</span>
         </div>
         <div class="kpi-box">
           <span class="kpi-box__val kpi-box__val--highlight">{{ totalRevenueRon() }} RON</span>
-          <span class="kpi-box__label">Valoare Servicii Programate</span>
+          <span class="kpi-box__label">Încasări Totale</span>
+          <span class="kpi-box__hint">Din programări</span>
         </div>
         <div class="kpi-box">
           <span class="kpi-box__val kpi-box__val--danger">{{ blacklist().length }}</span>
-          <span class="kpi-box__label">Clienți în Blacklist</span>
+          <span class="kpi-box__label">Clienți Blocați</span>
+          <span class="kpi-box__hint">Acces restricționat</span>
         </div>
       </div>
     </header>
@@ -87,7 +97,7 @@
         (click)="setActiveAdminSection('STATS')"
       >
         <span class="nav-btn-icon">📊</span>
-        <span>Statistici IT &amp; Frizeri</span>
+        <span>Statistici</span>
       </button>
 
       <button
@@ -97,7 +107,7 @@
         (click)="setActiveAdminSection('CRM')"
       >
         <span class="nav-btn-icon">👥</span>
-        <span>CRM Clienți &amp; Recomandări</span>
+        <span>Clienți</span>
         <span class="admin-nav-badge">{{ crmClients().length }}</span>
       </button>
 
@@ -108,7 +118,7 @@
         (click)="setActiveAdminSection('SCHEDULE')"
       >
         <span class="nav-btn-icon">📅</span>
-        <span>Agenda Salonului</span>
+        <span>Agenda</span>
         <span class="admin-nav-badge">{{ totalActiveAppointments() }}</span>
       </button>
 
@@ -119,7 +129,7 @@
         (click)="setActiveAdminSection('SERVICES')"
       >
         <span class="nav-btn-icon">✂️</span>
-        <span>Pachete &amp; Prețuri</span>
+        <span>Servicii &amp; Frizeri</span>
       </button>
 
       <button
@@ -129,7 +139,7 @@
         (click)="setActiveAdminSection('BLACKLIST')"
       >
         <span class="nav-btn-icon">🛡️</span>
-        <span>Blacklist</span>
+        <span>Clienți Blocați</span>
         @if (blacklist().length > 0) {
           <span class="admin-nav-badge admin-nav-badge--danger">{{ blacklist().length }}</span>
         }
@@ -137,17 +147,17 @@
     </nav>
 
     <!-- ========================================== -->
-    <!-- SECTION 1: STATISTICI IT & PERFORMANTA     -->
+    <!-- SECTION 1: STATISTICI & PERFORMANTA        -->
     <!-- ========================================== -->
     @if (activeAdminSection() === 'STATS') {
       <section class="admin-section" aria-labelledby="stats-heading">
         <div class="admin-section__head">
           <div>
             <h2 id="stats-heading" class="admin-section__title">
-              Statistici IT &amp; Performanță Frizeri
+              Statistici Salon &amp; Frizeri
             </h2>
             <p class="admin-section__subtitle">
-              Monitorizare în timp real: programări pe săptămână, clienți noi vs. fideli și surse de recomandare.
+              Programări pe săptămână, clienți noi vs. fideli și de unde vin clienții tăi.
             </p>
           </div>
           <div class="stats-live-tag">
@@ -211,27 +221,27 @@
 
               <div class="barber-stat-card__metrics">
                 <div class="metric-row">
-                  <span class="metric-row__label">📅 Săptămâna Aceasta:</span>
+                  <span class="metric-row__label">Săptămâna asta</span>
                   <strong class="metric-row__val metric-row__val--highlight">{{ b.weeklyCount }} programări</strong>
                 </div>
 
                 <div class="metric-row">
-                  <span class="metric-row__label">🗓️ Luna Aceasta:</span>
+                  <span class="metric-row__label">Luna asta</span>
                   <strong class="metric-row__val">{{ b.monthlyCount }} programări</strong>
                 </div>
 
                 <div class="metric-row">
-                  <span class="metric-row__label">👤 Clienți Noi (Prima vizită):</span>
+                  <span class="metric-row__label">Clienți noi</span>
                   <span class="badge-new-count">{{ b.newClientsCount }} clienți</span>
                 </div>
 
                 <div class="metric-row">
-                  <span class="metric-row__label">🔄 Clienți Fideli (2+ vizite):</span>
+                  <span class="metric-row__label">Clienți fideli</span>
                   <span class="badge-returning-count">{{ b.returningClientsCount }} fideli</span>
                 </div>
 
                 <div class="metric-row metric-row--revenue">
-                  <span class="metric-row__label">💈 Valoare Servicii:</span>
+                  <span class="metric-row__label">Încasări</span>
                   <strong class="metric-row__revenue">{{ b.totalRevenueRon }} RON</strong>
                 </div>
               </div>
@@ -322,21 +332,21 @@
     }
 
     <!-- ========================================== -->
-    <!-- SECTION 2: CRM CLIENTI & RECOMANDARI       -->
+    <!-- SECTION 2: LISTA CLIENTI                   -->
     <!-- ========================================== -->
     @if (activeAdminSection() === 'CRM') {
       <section class="admin-section" aria-labelledby="crm-heading">
         <div class="admin-section__head">
           <div>
             <h2 id="crm-heading" class="admin-section__title">
-              CRM Clienți &amp; Baza de Date Utilizatori
+              Lista Clienți
             </h2>
             <p class="admin-section__subtitle">
-              Toți clienții înregistrați, istoricul lor de tuns, frizerul preferat și sursa din care au venit.
+              Clienții care s-au programat în salon, frizerul preferat, numărul de vizite și ultima programare.
             </p>
           </div>
           <div class="crm-count-badge">
-            {{ filteredCrmClients().length }} clienți afișați
+            {{ filteredCrmClients().length }} clienți
           </div>
         </div>
 
@@ -359,7 +369,7 @@
               [class.crm-filter-btn--active]="crmFilter() === 'ALL'"
               (click)="setCrmFilter('ALL')"
             >
-              Toți ({{ crmClients().length }})
+              Toți &middot; {{ crmClients().length }}
             </button>
             <button
               type="button"
@@ -367,7 +377,7 @@
               [class.crm-filter-btn--active]="crmFilter() === 'NEW'"
               (click)="setCrmFilter('NEW')"
             >
-              Clienți Noi ({{ totalNewClients() }})
+              Noi &middot; {{ totalNewClients() }}
             </button>
             <button
               type="button"
@@ -375,7 +385,7 @@
               [class.crm-filter-btn--active]="crmFilter() === 'RETURNING'"
               (click)="setCrmFilter('RETURNING')"
             >
-              Clienți Fideli ({{ totalReturningClients() }})
+              Fideli &middot; {{ totalReturningClients() }}
             </button>
             <button
               type="button"
@@ -383,80 +393,56 @@
               [class.crm-filter-btn--active]="crmFilter() === 'REFERRAL'"
               (click)="setCrmFilter('REFERRAL')"
             >
-              Din Recomandări ({{ totalReferralsCount() }})
+              Din Recomandări &middot; {{ totalReferralClients() }}
             </button>
           </div>
         </div>
 
-        <!-- Clients Table -->
+        <!-- Responsive Client Cards Grid (works cleanly on mobile & desktop without horizontal scroll) -->
         @if (filteredCrmClients().length > 0) {
-          <div class="crm-table-container">
-            <table class="crm-table">
-              <thead>
-                <tr>
-                  <th>Client</th>
-                  <th>Contact</th>
-                  <th>Statut</th>
-                  <th>Frizer Preferat</th>
-                  <th>Sursă Recomandare</th>
-                  <th>Programări</th>
-                  <th>Valoare Totală</th>
-                  <th>Ultima Vizită</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (c of filteredCrmClients(); track c.phoneKey) {
-                  <tr class="crm-row">
-                    <td class="crm-col-client">
-                      <div class="crm-client-inner">
-                        <div class="client-avatar-badge">
-                          {{ c.clientFirstName.charAt(0) }}{{ c.clientLastName.charAt(0) }}
-                        </div>
-                        <div class="client-name-box">
-                          <strong>{{ c.fullName }}</strong>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="crm-col-contact">
-                      <div class="crm-contact-inner">
-                        <a [href]="'tel:+40' + c.phone" class="client-phone-link">
-                          📞 {{ c.phone }}
+          <div class="admin-client-grid">
+            @for (c of filteredCrmClients(); track c.phoneKey) {
+              <article class="admin-client-card">
+                <div class="admin-client-card__head">
+                  <div class="admin-client-card__identity">
+                    <div class="client-avatar-badge" aria-hidden="true">
+                      {{ getClientInitials(c.clientFirstName, c.clientLastName, c.fullName) }}
+                    </div>
+                    <div class="admin-client-card__name-wrap">
+                      <strong class="admin-client-card__name">{{ c.fullName }}</strong>
+                      @if (c.phone) {
+                        <a [href]="getTelHref(c.phone)" class="admin-client-card__phone">
+                          &#9742; {{ formatDisplayPhone(c.phone) }}
                         </a>
-                        @if (c.email) {
-                          <span class="client-email-text">{{ c.email }}</span>
-                        }
-                      </div>
-                    </td>
-                    <td>
-                      @if (c.isReturning) {
-                        <span class="badge-client-vip">⭐ Client Fidel VIP</span>
-                      } @else {
-                        <span class="badge-client-new">🌱 Client Nou</span>
                       }
-                    </td>
-                    <td>
-                      <span class="badge-barber-tag">
-                        💈 {{ c.favoriteBarberName }}
-                      </span>
-                    </td>
-                    <td>
-                      <span class="badge-referral-origin" [class.badge-referral-origin--direct]="c.referralSource === 'DIRECT_ORGANIC'">
-                        {{ c.referralLabel }}
-                      </span>
-                    </td>
-                    <td class="crm-col-bookings">
-                      <strong>{{ c.bookingsCount }}</strong> {{ c.bookingsCount === 1 ? 'vizită' : 'vizite' }}
-                    </td>
-                    <td class="crm-col-spent">
-                      <strong class="spent-val">{{ c.totalSpentRon }} RON</strong>
-                    </td>
-                    <td class="crm-col-date">
-                      {{ c.lastDateLabel || c.lastDateIso }}
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+
+                  @if (c.isReturning) {
+                    <span class="badge-client-vip">Client Fidel</span>
+                  } @else {
+                    <span class="badge-client-new">Client Nou</span>
+                  }
+                </div>
+
+                <div class="admin-client-card__meta">
+                  <span class="admin-client-pill">
+                    Frizer: <strong>{{ c.favoriteBarberName }}</strong>
+                  </span>
+                  <span class="admin-client-pill">
+                    <strong>{{ c.bookingsCount }}</strong> {{ c.bookingsCount === 1 ? 'vizită' : 'vizite' }}
+                  </span>
+                  <span class="admin-client-pill admin-client-pill--gold">
+                    <strong>{{ c.totalSpentRon }} RON</strong>
+                  </span>
+                </div>
+
+                <div class="admin-client-card__foot">
+                  <span class="admin-client-card__origin">{{ c.referralLabel }}</span>
+                  <span class="admin-client-card__date">{{ c.lastDateLabel || c.lastDateIso }}</span>
+                </div>
+              </article>
+            }
           </div>
         } @else {
           <div class="crm-empty-state">
@@ -552,32 +538,32 @@
         </div>
       </div>
 
-      <!-- Client appointment cards list -->
+      <!-- Client appointment cards list (matching Barber Dashboard card style) -->
       @if (filteredAppointments().length > 0) {
         <div class="client-cards-list">
           @for (apt of filteredAppointments(); track apt.id; let idx = $index) {
             <div class="client-card">
-              <button
-                type="button"
-                class="btn-delete-card"
-                title="Șterge programarea"
-                aria-label="Șterge programarea"
-                (click)="openDeleteModal(apt)"
-              >
-                &#10005;
-              </button>
-
               <div class="client-card__header">
                 <div class="client-card__time-box">
                   <span class="client-card__num">{{ idx + 1 }}</span>
-                  <strong class="client-card__time">{{ apt.startTime }} - {{ apt.endTime }}</strong>
+                  <strong class="client-card__time">{{ apt.startTime }}&ndash;{{ apt.endTime }}</strong>
                   <span class="client-card__barber-tag">
                     {{ apt.barberName || getBarberName(apt.barberSlug) }}
                   </span>
-                  @if (adminTimeFilter() === 'MONTH' || adminTimeFilter() === 'ALL') {
+                  @if (adminTimeFilter() !== 'TODAY' && apt.dateLabel) {
                     <span class="client-card__date">{{ apt.dateLabel }}</span>
                   }
                 </div>
+
+                <button
+                  type="button"
+                  class="btn-delete-card"
+                  title="Șterge programarea"
+                  aria-label="Șterge programarea"
+                  (click)="openDeleteModal(apt)"
+                >
+                  &#10005;
+                </button>
               </div>
 
               <div class="client-card__body">
@@ -585,11 +571,11 @@
 
                 <div class="client-card__meta">
                   <span class="client-card__service">
-                    <span class="meta-label">Serviciu:</span> {{ apt.serviceName }}
+                    {{ apt.serviceName }} &middot; <strong>{{ apt.priceRon }} RON</strong>
                   </span>
 
-                  <a [href]="'tel:+40' + apt.clientPhone" class="client-card__phone">
-                    &#9742; +40 {{ apt.clientPhone }}
+                  <a [href]="getTelHref(apt.clientPhone)" class="client-card__phone">
+                    &#9742; {{ formatDisplayPhone(apt.clientPhone) }}
                   </a>
                 </div>
               </div>
@@ -640,6 +626,67 @@
             </button>
           }
         </div>
+      </div>
+
+      <!-- Barber Public Phone Numbers Configuration Card -->
+      <div class="barber-phones-card">
+        <div class="barber-phones-card__header">
+          <h3 class="barber-phones-card__title">
+            <span class="barber-phones-card__icon">&#9742;</span>
+            Numere de Telefon Frizeri (Afișate Public pe Site)
+          </h3>
+          <p class="barber-phones-card__subtitle">
+            Modifică direct numerele de contact pentru Filip și Sebi. Se actualizează automat pe prima pagină și în butoanele de apelare.
+          </p>
+        </div>
+
+        <form [formGroup]="barberPhonesForm" (ngSubmit)="saveBarberPhones()" class="barber-phones-form">
+          <div class="barber-phones-grid">
+            <div class="barber-phone-field">
+              <label for="phone-filip" class="barber-phone-label">
+                Telefon Filip:
+              </label>
+              <div class="phone-input-wrap">
+                <span class="phone-prefix-tag">&#9742;</span>
+                <input
+                  id="phone-filip"
+                  type="tel"
+                  formControlName="filipPhone"
+                  class="admin-input barber-phone-input"
+                  placeholder="0736 409 449"
+                />
+              </div>
+            </div>
+
+            <div class="barber-phone-field">
+              <label for="phone-sebi" class="barber-phone-label">
+                Telefon Sebi:
+              </label>
+              <div class="phone-input-wrap">
+                <span class="phone-prefix-tag">&#9742;</span>
+                <input
+                  id="phone-sebi"
+                  type="tel"
+                  formControlName="sebiPhone"
+                  class="admin-input barber-phone-input"
+                  placeholder="0771 377 643"
+                />
+              </div>
+            </div>
+
+            <div class="barber-phones-submit-col">
+              <button type="submit" class="btn-save-phones" [disabled]="isSavingPhones()">
+                {{ isSavingPhones() ? 'Se salvează...' : 'Salvează numere frizeri' }}
+              </button>
+            </div>
+          </div>
+
+          @if (phonesSavedSuccess()) {
+            <div class="phones-success-msg">
+              &#10003; Numerele de telefon au fost actualizate și sunt active pe prima pagină!
+            </div>
+          }
+        </form>
       </div>
 
       @if (isLoadingServices()) {
@@ -693,17 +740,21 @@
                     <div class="crud-actions">
                       <button
                         type="button"
-                        class="btn-crud btn-crud--edit"
+                        class="btn-crud-icon btn-crud-icon--edit"
+                        title="Editează prețul sau durata serviciului"
+                        aria-label="Editează serviciul"
                         (click)="openServiceModal(srv)"
                       >
-                        Editează Preț / Durată
+                        <span class="btn-crud-icon__glyph">&#9998;</span>
                       </button>
                       <button
                         type="button"
-                        class="btn-crud btn-crud--delete"
+                        class="btn-crud-icon btn-crud-icon--delete"
+                        title="Șterge serviciul"
+                        aria-label="Șterge serviciul"
                         (click)="openDeleteServiceModal(srv)"
                       >
-                        Șterge
+                        &#10005;
                       </button>
                     </div>
                   </td>
@@ -717,17 +768,17 @@
     }
 
     <!-- ========================================== -->
-    <!-- SECTION 5: LISTA BLACKLIST                 -->
+    <!-- SECTION 5: CLIENTI BLOCATI                 -->
     <!-- ========================================== -->
     @if (activeAdminSection() === 'BLACKLIST') {
       <section class="admin-section" aria-labelledby="blacklist-title">
       <div class="admin-section__head">
         <div>
           <h2 id="blacklist-title" class="admin-section__title">
-            Lista Blacklist
+            Clienți Blocați
           </h2>
           <p class="admin-section__subtitle">
-            Clienții marcați cu „Neprezentare” de către frizeri sau adăugați manual sunt monitorizați aici pentru prevenirea rezervărilor false.
+            Clienții marcați cu neprezentare de către frizeri sau blocați manual nu mai pot face programări online.
           </p>
         </div>
 
@@ -736,57 +787,51 @@
           class="btn-outline-gold"
           (click)="openBlacklistModal()"
         >
-          + Adaugă Client în Blacklist
+          + Blochează Client
         </button>
       </div>
 
       @if (blacklist().length > 0) {
-        <div class="table-wrap">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>Nume Client</th>
-                <th>Telefon</th>
-                <th>Neprezentări</th>
-                <th>Motiv &amp; Adăugat de</th>
-                <th class="th-right">Acțiuni</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of blacklist(); track item.id) {
-                <tr>
-                  <td data-label="Client">
-                    <strong class="srv-name">{{ item.clientName }}</strong>
-                  </td>
-                  <td data-label="Telefon">
-                    <a [href]="'tel:+40' + item.clientPhone" class="phone-link">
-                      &#9742; +40 {{ item.clientPhone }}
-                    </a>
-                  </td>
-                  <td data-label="Neprezentări">
-                    <span class="noshow-pill">{{ item.noShowCount }}x No-Show</span>
-                  </td>
-                  <td data-label="Motiv">
-                    <div class="reason-text">{{ item.reason }}</div>
-                    <small class="reason-meta">Adăugat de: {{ item.addedBy }}</small>
-                  </td>
-                  <td data-label="Acțiuni" class="td-right">
-                    <button
-                      type="button"
-                      class="btn-crud btn-crud--edit"
-                      (click)="unblockClient(item)"
-                    >
-                      Scoate din Blacklist
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+        <div class="blocked-clients-list">
+          @for (item of blacklist(); track item.id) {
+            <div class="blocked-client-card">
+              <div class="blocked-client-card__head">
+                <div class="blocked-client-card__identity">
+                  <span class="blocked-client-card__icon" aria-hidden="true">&#9888;</span>
+                  <div class="blocked-client-card__title-wrap">
+                    <strong class="blocked-client-card__name">{{ item.clientName }}</strong>
+                    <div class="blocked-client-card__badges">
+                      <span class="blocked-client-card__badge">Acces Online Restricționat</span>
+                      <span class="noshow-pill">
+                        {{ item.noShowCount }} {{ item.noShowCount === 1 ? 'neprezentare' : 'neprezentări' }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  class="btn-unblock-gold"
+                  (click)="unblockClient(item)"
+                >
+                  Deblochează
+                </button>
+              </div>
+
+              <div class="blocked-client-card__details">
+                <a [href]="getTelHref(item.clientPhone)" class="blocked-client-card__phone">
+                  &#9742; {{ formatDisplayPhone(item.clientPhone) }}
+                </a>
+                @if (item.reason) {
+                  <p class="blocked-client-card__reason">{{ item.reason }}</p>
+                }
+              </div>
+            </div>
+          }
         </div>
       } @else {
         <div class="empty-box">
-          Nu există niciun client în lista Blacklist în acest moment.
+          Nu există niciun client blocat în acest moment.
         </div>
       }
     </section>
@@ -905,7 +950,7 @@
     <div class="modal-dialog" (click)="$event.stopPropagation()">
       <div class="modal-dialog__header">
         <h3 id="blacklist-modal-title" class="modal-dialog__title">
-          + Adaugă Client în Blacklist
+          + Blochează Client
         </h3>
         <button
           type="button"
@@ -963,7 +1008,7 @@
             Renunță
           </button>
           <button type="submit" class="btn-primary-gold">
-            Adaugă în Blacklist
+            Blochează Clientul
           </button>
         </div>
       </form>

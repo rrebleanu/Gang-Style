@@ -108,7 +108,7 @@
                   <div class="service-item__top">
                     <h3 class="service-item__name">{{ item.name }}</h3>
                     <span class="service-item__check" aria-hidden="true">
-                      &#10003;
+                      ✓
                     </span>
                   </div>
 
@@ -153,7 +153,7 @@
             <!-- Calendar date selector -->
             <div class="calendar-picker">
               <div class="calendar-picker__header">
-                <span class="calendar-picker__label">Selectează ziua (Luni – Vineri &middot; maxim 14 zile)</span>
+                <span class="calendar-picker__label">Selectează ziua</span>
                 <label class="calendar-picker__input-wrap">
                   <span>Calendar</span>
                   <input
@@ -266,7 +266,7 @@
 
             @if (isReturningClient()) {
               <div class="returning-client-hint" role="status">
-                <span class="returning-client-hint__badge">&#10003; Date completate</span>
+                <span class="returning-client-hint__badge">✓ Date completate</span>
                 <span class="returning-client-hint__text">
                   Bine ai revenit! Ți-am precompletat datele de contact din ultima vizită.
                 </span>
@@ -544,9 +544,11 @@
               }
             </div>
 
-            <p class="summary-note">
-              Vei primi automat un e-mail de confirmare și un reminder cu 3 ore înainte de programare.
-            </p>
+            @if (authService.isLoggedIn()) {
+              <p class="summary-note">
+                Vei primi un e-mail de confirmare cu detaliile programării.
+              </p>
+            }
 
             <div class="step-actions">
               <button
@@ -563,7 +565,7 @@
                 [disabled]="isSubmittingBooking()"
                 (click)="confirmBooking()"
               >
-                {{ isSubmittingBooking() ? 'Se confirmă programarea...' : 'Confirmă Programarea &#10003;' }}
+                {{ isSubmittingBooking() ? 'Se confirmă programarea...' : 'Confirmă Programarea ✓' }}
               </button>
             </div>
           </section>
@@ -571,7 +573,7 @@
       } @else {
         <!-- Confirmed Screen -->
         <section class="step-card confirmed-card" aria-live="polite">
-          <div class="confirmed-card__badge">&#10003;</div>
+          <div class="confirmed-card__badge">✓</div>
           <h2 class="confirmed-card__title">Programare Confirmată!</h2>
           <p class="confirmed-card__text">
             Mulțumim,
@@ -587,14 +589,57 @@
               }}
             </strong>.
           </p>
-          <p class="confirmed-card__subtext confirmed-card__subtext--sms">
-            &#128241; Un <strong>SMS de confirmare</strong> a fost trimis la <strong>{{ displayConfirmedPhone() }}</strong>, iar detaliile program&#259;rii au fost transmise &#537;i pe e-mail la <strong>{{ confirmedAppointment()?.clientEmail || clientForm.controls.email.value }}</strong>.
-          </p>
+          @if (authService.isLoggedIn()) {
+            <p class="confirmed-card__subtext confirmed-card__subtext--email">
+              Un mesaj de confirmare a fost trimis la adresa de e-mail <strong>{{ confirmedAppointment()?.clientEmail || clientForm.controls.email.value }}</strong>.
+            </p>
+          }
+
+          <!-- Discreet opt-in prompt to remember preferred barber on this device -->
+          @if (!authService.isLoggedIn() && rememberBarberChoice() === 'pending') {
+            <div class="remember-barber-box" role="region" aria-label="Reținere frizer preferat">
+              <p class="remember-barber-box__text">
+                Vrei să reținem pe acest dispozitiv că te-ai programat la
+                <strong>{{ confirmedAppointment()?.barberName || currentBarber.name }}</strong>
+                pentru programarea viitoare?
+              </p>
+              <div class="remember-barber-box__actions">
+                <button
+                  type="button"
+                  class="remember-barber-box__btn remember-barber-box__btn--yes"
+                  (click)="acceptRememberBarber()"
+                >
+                  Da, reține
+                </button>
+                <button
+                  type="button"
+                  class="remember-barber-box__btn remember-barber-box__btn--no"
+                  (click)="declineRememberBarber()"
+                >
+                  Nu, mulțumesc
+                </button>
+              </div>
+            </div>
+          } @else if (!authService.isLoggedIn() && rememberBarberChoice() === 'saved') {
+            <div class="remember-barber-box remember-barber-box--saved" role="status">
+              <span class="remember-barber-box__saved-msg">
+                &#10003; Am reținut preferința ta pentru
+                <strong>{{ confirmedAppointment()?.barberName || currentBarber.name }}</strong>.
+              </span>
+              <button
+                type="button"
+                class="remember-barber-box__undo"
+                (click)="declineRememberBarber()"
+              >
+                Nu mă mai ține minte
+              </button>
+            </div>
+          }
 
           <!-- PWA Add to Home Screen Banner -->
           @if (!pwaInstalled()) {
             <div class="pwa-install-banner">
-              <div class="pwa-install-banner__icon" aria-hidden="true">&#128242;</div>
+              <div class="pwa-install-banner__icon" aria-hidden="true">📱</div>
               <div class="pwa-install-banner__content">
                 <h3 class="pwa-install-banner__title">Programări viitoare rapide</h3>
                 <p class="pwa-install-banner__desc">
@@ -617,48 +662,47 @@
               <div class="ios-install-guide__card" (click)="$event.stopPropagation()">
                 <div class="ios-install-guide__header">
                   <h4>Salvează Gang Style pe iPhone</h4>
-                  <button type="button" class="ios-install-guide__close" (click)="closeIosGuide()">&times;</button>
+                  <button type="button" class="ios-install-guide__close" (click)="closeIosGuide()">×</button>
                 </div>
                 <ol class="ios-install-guide__steps">
                   <li>
-                    Apasă pe butonul de <strong>Distribuie (Share)</strong> din Safari
-                    (pătratul cu săgeată în sus din bara de jos).
+                    Dacă ai deschis link-ul dintr-o aplicație sau cod QR, asigură-te că pagina este deschisă în browserul <strong>Safari</strong> (apasă pe meniu și alege <em>„Deschide în Safari”</em>).
                   </li>
                   <li>
-                    Derulează în jos și alege <strong>„Adaugă pe ecranul principal”</strong>.
+                    În Safari, apasă pe butonul de <strong>Distribuie (Share)</strong> din bara de jos (pătratul cu săgeată în sus).
                   </li>
                   <li>
-                    Apasă pe <strong>„Adăugați”</strong> în colțul dreapta-sus. Gata!
+                    Alege opțiunea <strong>„Adaugă pe ecranul principal”</strong>, apoi apasă <strong>„Adăugați”</strong> în colțul dreapta-sus.
                   </li>
                 </ol>
                 <button type="button" class="btn-next btn-next--small" (click)="closeIosGuide()">
-                  Am înțeles &#10003;
+                  Am înțeles ✓
                 </button>
               </div>
             </div>
           }
 
-          <!-- Android / In-App Browser Add to Home Screen Instructions -->
+          <!-- Android / Universal Browser Add to Home Screen Instructions -->
           @if (showAndroidGuide()) {
             <div class="ios-install-guide" role="dialog" aria-modal="true" (click)="closeAndroidGuide()">
               <div class="ios-install-guide__card" (click)="$event.stopPropagation()">
                 <div class="ios-install-guide__header">
                   <h4>Salvează pe ecranul de pornire</h4>
-                  <button type="button" class="ios-install-guide__close" (click)="closeAndroidGuide()">&times;</button>
+                  <button type="button" class="ios-install-guide__close" (click)="closeAndroidGuide()">×</button>
                 </div>
                 <ol class="ios-install-guide__steps">
                   <li>
-                    Apasă pe meniul browserului (cele <strong>3 puncte &vellip;</strong> din colțul dreapta-sus).
+                    Apasă pe meniul browserului (cele <strong>3 puncte ⋮</strong> din colțul dreapta-sus).
                   </li>
                   <li>
-                    Dacă ai deschis din WhatsApp/Instagram, alege <strong>„Deschide în Chrome”</strong>.
+                    Dacă pagina este deschisă în cadrul altei aplicații (sau dintr-un cod QR / link), alege <strong>„Deschide în Chrome / Browser”</strong>.
                   </li>
                   <li>
                     Apasă pe <strong>„Adaugă pe ecranul de pornire”</strong> și confirmă.
                   </li>
                 </ol>
                 <button type="button" class="btn-next btn-next--small" (click)="closeAndroidGuide()">
-                  Am înțeles &#10003;
+                  Am înțeles ✓
                 </button>
               </div>
             </div>

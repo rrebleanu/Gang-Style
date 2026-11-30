@@ -56,7 +56,6 @@ export interface AppointmentRecord {
   id: string;
   barberSlug: string;
   barberName: string;
-  barberPhotoUrl: string;
   serviceId: string;
   serviceName: string;
   durationMinutes: number;

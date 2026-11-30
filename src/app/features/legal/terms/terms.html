@@ -1,0 +1,122 @@
+<main class="legal-page">
+  <div class="legal-shell">
+    <a routerLink="/" class="legal-back">&larr; Înapoi la pagina principală</a>
+
+    <article class="legal-card">
+      <header class="legal-head">
+        <span class="legal-tag">Informații Legale &middot; {{ company.brandName }}</span>
+        <h1 class="legal-title">Termeni și condiții</h1>
+      </header>
+
+      <div class="legal-company-box" aria-label="Date de identificare firmă">
+        <div class="legal-company-item">
+          <span class="legal-company-label">Operator</span>
+          <span class="legal-company-val">{{ company.legalName }}</span>
+        </div>
+        <div class="legal-company-item">
+          <span class="legal-company-label">CUI &middot; Reg. Comerțului</span>
+          <span class="legal-company-val">{{ company.cui }} &middot; {{ company.regCom }}</span>
+        </div>
+        <div class="legal-company-item">
+          <span class="legal-company-label">Punct de lucru</span>
+          <span class="legal-company-val">{{ company.workLocation }}</span>
+        </div>
+        <div class="legal-company-item">
+          <span class="legal-company-label">Contact</span>
+          <span class="legal-company-val">
+            <a [href]="company.phoneHref">{{ company.phone }}</a> &middot;
+            <a [href]="'mailto:' + company.email">{{ company.email }}</a>
+          </span>
+        </div>
+      </div>
+
+      <div class="legal-body">
+        <section class="legal-section">
+          <h2>1. Prezentarea platformei</h2>
+          <p>
+            Acest website este administrat de <strong>{{ company.legalName }}</strong> și pune la dispoziția clienților
+            <strong>{{ company.brandName }}</strong> informații despre servicii, tarife, portofoliul frizerilor și un
+            sistem propriu de programări online. Prin navigarea pe site și trimiterea unei programări confirmi că ai
+            citit și acceptat condițiile de mai jos.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>2. Programări online și disponibilitate</h2>
+          <ul>
+            <li>Programările se pot face rapid direct pe site (cu până la 14 zile în avans), atât fără cont, cât și din <strong>Contul Meu</strong>, alegând frizerul, serviciul, data și ora liberă.</li>
+            <li>Pe același număr de telefon pot exista cel mult <strong>2 programări active viitoare</strong> făcute online; pentru mai multe programări sau programări de grup, ne poți suna direct la <a [href]="company.phoneHref">{{ company.phone }}</a>.</li>
+            <li>Programarea este confirmată în momentul afișării mesajului de confirmare pe ecran; clientul este responsabil pentru corectitudinea numelui, telefonului și adresei de email introduse.</li>
+            <li>După finalizarea unei programări fără cont, poți alege opțional dacă dorești ca site-ul să rețină pe dispozitivul tău frizerul ales, pentru o programare mai rapidă data viitoare. Preferința se salvează doar dacă confirmi expres acest lucru și poate fi ștearsă oricând din opțiunea „Nu mă mai ține minte”.</li>
+            <li>Orele afișate reflectă disponibilitatea în timp real. În situații excepționale (modificări neprevăzute de program sau indisponibilitatea unui frizer), te vom contacta din timp pentru a stabili o altă oră sau un alt frizer.</li>
+          </ul>
+        </section>
+
+        <section class="legal-section">
+          <h2>3. Prețuri și plată</h2>
+          <p>
+            Tarifele serviciilor sunt exprimate în <strong>RON</strong> și pot fi consultate înainte de confirmarea
+            rezervării. Plata se face exclusiv în salon, după efectuarea serviciului — platforma nu percepe și nu
+            procesează plăți online cu cardul. Eventualele actualizări de preț se aplică doar programărilor noi și nu
+            modifică rezervările deja confirmate.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>4. Anulări, reprogramări și punctualitate</h2>
+          <ul>
+            <li>Dacă nu mai poți ajunge, poți anula gratuit programarea din contul tău cu <strong>cel puțin 3 ore înainte</strong> de ora stabilită, sau telefonic la <a [href]="company.phoneHref">{{ company.phone }}</a>.</li>
+            <li>Te rugăm să respecți ora rezervată. În cazul unei întârzieri semnificative, frizerul poate adapta serviciul sau propune o reprogramare pentru a nu decala clienții următori.</li>
+          </ul>
+        </section>
+
+        <section class="legal-section">
+          <h2>5. Neprezentări și utilizare responsabilă</h2>
+          <p>
+            Fiecare programare blochează un interval real în agenda frizerului. În cazul neprezentărilor repetate fără
+            anunț, al programărilor fictive sau al folosirii datelor altor persoane, ne rezervăm dreptul de a
+            restricționa temporar accesul la rezervările online, programările putând fi făcute ulterior telefonic.
+            Este interzisă orice tentativă de afectare tehnică a funcționării platformei.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>6. Contul de client</h2>
+          <p>
+            Prin <strong>Contul Meu</strong> poți vedea programările active, istoricul vizitelor și poți activa
+            protecție suplimentară la conectare. Păstrarea confidențialității parolei revine exclusiv titularului
+            contului.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>7. Drepturi de autor, date personale și funcționare</h2>
+          <p>
+            Fotografiile de portofoliu, identitatea vizuală și textele de pe site aparțin
+            <strong>{{ company.brandName }}</strong> și nu pot fi reproduse fără acord. Prelucrarea datelor personale
+            este descrisă separat în <a routerLink="/confidentialitate">Politica de confidențialitate</a>.
+            Depunem toate eforturile pentru disponibilitatea continuă a site-ului, însă pot apărea întreruperi scurte
+            pentru mentenanță sau actualizări, fără a afecta drepturile legale ale consumatorilor.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>8. Contact, sesizări și legea aplicabilă</h2>
+          <p>
+            Pentru întrebări sau sesizări ne poți contacta la
+            <a [href]="'mailto:' + company.email">{{ company.email }}</a> ori la
+            <a [href]="company.phoneHref">{{ company.phone }}</a> — încercăm mereu o rezolvare rapidă și amiabilă.
+            Consumatorii se pot adresa și <a href="https://anpc.ro/" target="_blank" rel="noopener">ANPC (anpc.ro)</a>.
+            Aceste condiții sunt guvernate de legislația din România și UE și pot fi actualizate periodic direct pe
+            această pagină.
+          </p>
+        </section>
+      </div>
+
+      <footer class="legal-foot">
+        <span>Consultă și modul în care protejăm datele tale:</span>
+        <a routerLink="/confidentialitate">Politică de confidențialitate &rarr;</a>
+      </footer>
+    </article>
+  </div>
+</main>

@@ -5,7 +5,6 @@ export interface Barber {
   name: string;
   bio: string; // one short sentence shown on the card
   phone?: string;
-  photoUrl: string; // path inside /public, e.g. images/salon3.jpg
   specialties: string[];
   portfolio: string[]; // small preview images of their work
 }

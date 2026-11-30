@@ -71,6 +71,7 @@ export class Booking implements OnInit {
   // Booking completion state
   readonly isConfirmed = signal(false);
   readonly linkCopied = signal(false);
+  readonly rememberBarberChoice = signal<'pending' | 'saved' | 'dismissed'>('pending');
 
   // Lightbox gallery state
   readonly activePhotoIndex = signal<number | null>(null);
@@ -318,9 +319,20 @@ export class Booking implements OnInit {
       return;
     }
 
-    this.isLoadingData.set(true);
     this.loadError.set(null);
 
+    // Hydrate immediately from cached/known data so clicking a barber card opens /:slug with zero spinner flash
+    const instantBarber = this.barberService.getInstantBySlug(slug);
+    const instantServices = this.catalogService.getInstantServicesByBarber(slug);
+    if (instantBarber) {
+      this.barber.set(instantBarber);
+      this.services.set(instantServices);
+      this.isLoadingData.set(false);
+    } else {
+      this.isLoadingData.set(true);
+    }
+
+    // Silently refresh authoritative profile & prices from backend in the background
     forkJoin({
       barber: this.barberService.getBySlug(slug),
       services: this.catalogService.fetchServicesByBarber(slug),
@@ -329,6 +341,15 @@ export class Booking implements OnInit {
         this.barber.set(barber);
         this.services.set(services);
         this.isLoadingData.set(false);
+
+        // Keep selected service reference synced if prices/durations refreshed in the background
+        const currentSelected = this.selectedService();
+        if (currentSelected) {
+          const refreshedMatch = services.find((s) => s.id === currentSelected.id);
+          if (refreshedMatch) {
+            this.selectedService.set(refreshedMatch);
+          }
+        }
 
         // If navigated via 1-Click Reschedule (?serviceId=...), pre-select service and jump to Step 2
         const preselectedId = this.route.snapshot.queryParamMap.get('serviceId');
@@ -569,7 +590,6 @@ export class Booking implements OnInit {
       .createAppointmentApi({
         barberSlug: currentBarber.slug,
         barberName: currentBarber.name,
-        barberPhotoUrl: currentBarber.photoUrl,
         serviceId: service.id,
         serviceName: service.name,
         durationMinutes: service.durationMinutes,
@@ -595,19 +615,7 @@ export class Booking implements OnInit {
         next: (createdRecord) => {
           this.isSubmittingBooking.set(false);
           this.confirmedAppointment.set(createdRecord);
-
-          // Save returning client details in localStorage for invisible retention, prefill, and "Ultima vizită" badge
-          this.clientStorage.saveClientProfile({
-            lastName: formVal.lastName,
-            firstName: formVal.firstName,
-            phone: (() => {
-            const rawDigits = this.normalizeRawPhone(formVal.phone);
-            return rawDigits.length === 9 ? `0${rawDigits}` : (rawDigits.startsWith('0') ? rawDigits : `0${rawDigits}`);
-          })(),
-            email: formVal.email,
-            barberId: currentBarber.id,
-            barberSlug: currentBarber.slug,
-          });
+          this.rememberBarberChoice.set('pending');
 
           this.isConfirmed.set(true);
           this.scrollToTop();
@@ -626,6 +634,39 @@ export class Booking implements OnInit {
           this.scrollToTop();
         },
       });
+  }
+
+  // Explicit opt-in: save chosen barber & contact details on this device only if client clicks "Da, reține"
+  acceptRememberBarber(): void {
+    const currentBarber = this.barber();
+    const formVal = this.clientForm.getRawValue();
+    if (!currentBarber) return;
+
+    const rawDigits = this.normalizeRawPhone(formVal.phone);
+    const formattedPhone =
+      rawDigits.length === 9
+        ? `0${rawDigits}`
+        : rawDigits.startsWith('0')
+          ? rawDigits
+          : rawDigits
+            ? `0${rawDigits}`
+            : '';
+
+    this.clientStorage.saveClientProfile({
+      lastName: formVal.lastName,
+      firstName: formVal.firstName,
+      phone: formattedPhone,
+      email: formVal.email,
+      barberId: currentBarber.id,
+      barberSlug: currentBarber.slug,
+    });
+    this.rememberBarberChoice.set('saved');
+  }
+
+  // Opt-out / forget saved barber preference on this device
+  declineRememberBarber(): void {
+    this.clientStorage.clearProfile();
+    this.rememberBarberChoice.set('dismissed');
   }
 
   // Share / copy barber link

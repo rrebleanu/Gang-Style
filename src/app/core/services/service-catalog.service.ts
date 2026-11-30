@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { forkJoin, Observable, catchError, map, of, tap, throwError, timeout } from 'rxjs';
+import { buildApiUrl } from '../config/api-url.util';
 import { NotificationService } from './notification.service';
 import {
   AppointmentApiRequestPayload,
@@ -15,22 +16,55 @@ import {
   TimeSlot,
 } from '../../shared/models/service-item.model';
 
-// Normalizes Romanian phone numbers to canonical 10 digits starting with 0 (e.g. +40 0770 426 308 -> 0770426308)
-export function normalizePhoneNumber(phone: string): string {
+// Normalizes Romanian phone numbers to canonical 10 digits starting with 0 (e.g. 0400770426308, +40 0770 426 308 -> 0770426308)
+export function normalizePhoneNumber(phone: string | null | undefined): string {
   if (!phone) return '';
-  let digits = phone.replace(/\D/g, '');
+  const trimmed = String(phone).trim();
+  if (!trimmed || trimmed === 'Fără număr') return '';
+  let digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+
+  // 1. Remove international prefix variations (0040, 040, 40)
   if (digits.startsWith('0040')) {
     digits = digits.slice(4);
+  } else if (digits.startsWith('040') && digits.length >= 12) {
+    digits = digits.slice(3);
   } else if (digits.startsWith('40') && digits.length >= 11) {
     digits = digits.slice(2);
   }
+
+  // 2. Strip any redundant leading zeros (e.g. double zero from +40 07...)
   while (digits.startsWith('0')) {
     digits = digits.slice(1);
   }
+
+  // 3. If there is still a 40 prefix (e.g. from 040 preceded by another zero)
+  if (digits.startsWith('40') && digits.length >= 11) {
+    digits = digits.slice(2);
+    while (digits.startsWith('0')) {
+      digits = digits.slice(1);
+    }
+  }
+
+  // 4. Standard Romanian mobile/fixed numbers have 9 digits after national trunk prefix 0
   if (digits.length === 9) {
     return '0' + digits;
   }
-  return digits ? (digits.startsWith('0') ? digits : '0' + digits) : '';
+
+  // 5. If more than 9 digits remain (e.g. typo extra digits at the start), check if the last 9 digits form a valid Romanian mobile/fixed number
+  if (digits.length > 9) {
+    const last9 = digits.slice(-9);
+    if (last9.startsWith('7') || last9.startsWith('2') || last9.startsWith('3')) {
+      return '0' + last9;
+    }
+  }
+
+  // 6. If already 10 digits starting with 0
+  if (digits.length === 10 && digits.startsWith('0')) {
+    return digits;
+  }
+
+  return digits.length > 0 ? (digits.startsWith('0') ? digits : '0' + digits) : '';
 }
 
 // Formats Romanian phone numbers into standard readable representation: 07xx xxx xxx or +40 7xx xxx xxx
@@ -57,18 +91,11 @@ export interface ServicePackageApiPayload {
 export class ServiceCatalogService {
   private readonly http = inject(HttpClient);
   private readonly notificationService = inject(NotificationService);
-  private readonly servicesApiUrl = ServiceCatalogService.resolveBaseApiUrl('/api/services');
-  private readonly availabilityApiUrl = ServiceCatalogService.resolveBaseApiUrl('/api/availability');
-  private readonly appointmentsApiUrl = ServiceCatalogService.resolveBaseApiUrl('/api/appointments');
+  // API endpoint URLs resolved centrally via environment.ts (dev) / environment.prod.ts (prod)
+  private readonly servicesApiUrl = buildApiUrl('/api/services');
+  private readonly availabilityApiUrl = buildApiUrl('/api/availability');
+  private readonly appointmentsApiUrl = buildApiUrl('/api/appointments');
   private readonly storageKey = 'gangstyle_appointments_v3';
-
-  private static resolveBaseApiUrl(path: string): string {
-    const host =
-      typeof window !== 'undefined' && window.location?.hostname
-        ? window.location.hostname
-        : 'localhost';
-    return `http://${host}:8080${path}`;
-  }
   private readonly servicesStorageKey = 'gangstyle_services_v3';
   private readonly blacklistStorageKey = 'gangstyle_blacklist_v1';
   private readonly scheduleStorageKey = 'gangstyle_barber_schedules_v2';
@@ -153,15 +180,31 @@ export class ServiceCatalogService {
     );
   }
 
+  // In-memory cache of latest per-barber backend services for instant booking route hydration
+  private readonly barberServicesCache = new Map<string, ServiceItem[]>();
+
+  // Returns immediately available services for a barber (latest backend cache or local catalog)
+  getInstantServicesByBarber(barberSlug: string): ServiceItem[] {
+    const key = (barberSlug || '').trim().toLowerCase();
+    const cached = this.barberServicesCache.get(key);
+    return cached && cached.length > 0 ? cached : this.getByBarberSlug(barberSlug);
+  }
+
   // Fetches service packages for a specific barber from GET /api/services?barber=slug.
   fetchServicesByBarber(barberSlug: string): Observable<ServiceItem[]> {
+    const key = (barberSlug || '').trim().toLowerCase();
     return this.http
       .get<ServiceItem[]>(this.servicesApiUrl, {
-        params: { barber: barberSlug.toLowerCase() },
+        params: { barber: key },
       })
       .pipe(
         timeout(1500),
-        catchError(() => of(this.getByBarberSlug(barberSlug)))
+        tap((items) => {
+          if (Array.isArray(items) && items.length > 0) {
+            this.barberServicesCache.set(key, items);
+          }
+        }),
+        catchError(() => of(this.getInstantServicesByBarber(barberSlug)))
       );
   }
 
@@ -1029,7 +1072,6 @@ export class ServiceCatalogService {
       id: apiRes?.id || 'apt-' + Date.now(),
       barberSlug: (apiRes?.barberSlug || fallbackPayload.barberSlug).toLowerCase(),
       barberName: apiRes?.barberName || fallbackPayload.barberName,
-      barberPhotoUrl: apiRes?.barberPhotoUrl || fallbackPayload.barberPhotoUrl,
       serviceId: apiRes?.serviceId || fallbackPayload.serviceId,
       serviceName: apiRes?.serviceName || fallbackPayload.serviceName,
       durationMinutes: duration,
@@ -1054,6 +1096,178 @@ export class ServiceCatalogService {
       createdAt:
         typeof apiRes?.createdAt === 'string' ? apiRes.createdAt : new Date().toISOString(),
     };
+  }
+
+  /**
+   * Maps a standalone AppointmentResponseDto from GET/PUT/PATCH endpoints to AppointmentRecord.
+   */
+  private mapRawApiAppointment(apiRes: any): AppointmentRecord {
+    const startTime = apiRes?.startTime || '10:00';
+    const duration = Number(apiRes?.durationMinutes) || Number(apiRes?.slotMinutes) || 30;
+    const startMinutes =
+      typeof apiRes?.startMinutes === 'number'
+        ? apiRes.startMinutes
+        : this.parseMinutes(startTime);
+    const endMinutes =
+      typeof apiRes?.endMinutes === 'number' ? apiRes.endMinutes : startMinutes + duration;
+    const slug = (apiRes?.barberSlug || 'filip').toLowerCase();
+
+    return {
+      id: apiRes?.id || 'apt-' + Date.now(),
+      barberSlug: slug,
+      barberName: apiRes?.barberName || (slug === 'sebi' ? 'Sebi' : 'Filip'),
+      serviceId: apiRes?.serviceId || 'srv-default',
+      serviceName: apiRes?.serviceName || 'Tuns',
+      durationMinutes: duration,
+      slotMinutes: Number(apiRes?.slotMinutes) || duration,
+      priceRon: Number(apiRes?.priceRon ?? 0),
+      dateIso: apiRes?.dateIso || '',
+      dateLabel: apiRes?.dateLabel || (apiRes?.dateIso ? this.toRoDateLabel(new Date(`${apiRes.dateIso}T12:00:00`)) : ''),
+      startTime,
+      endTime: apiRes?.endTime || this.formatMinutes(endMinutes),
+      startMinutes,
+      endMinutes,
+      clientFirstName: apiRes?.clientFirstName || '',
+      clientLastName: apiRes?.clientLastName || '',
+      clientEmail: (apiRes?.clientEmail || '').trim().toLowerCase(),
+      clientPhone: apiRes?.clientPhone || '',
+      notes: apiRes?.notes || undefined,
+      source: apiRes?.source || 'ONLINE',
+      referralSource: apiRes?.referralSource || 'DIRECT_ORGANIC',
+      referralCode: apiRes?.referralCode || undefined,
+      referralLabel: apiRes?.referralSource || 'Direct / Căutare Google',
+      status: apiRes?.status || 'CONFIRMED',
+      createdAt:
+        typeof apiRes?.createdAt === 'string' ? apiRes.createdAt : new Date().toISOString(),
+    };
+  }
+
+  /**
+   * Fetches all salon appointments live from GET /api/appointments (MongoDB) for the Admin dashboard.
+   * Replaces stale client/online records with authoritative backend records while preserving local BLOCKED intervals.
+   */
+  fetchAllAppointmentsApi(): Observable<AppointmentRecord[]> {
+    return this.http.get<any[]>(this.appointmentsApiUrl).pipe(
+      timeout(3500),
+      map((items) => {
+        const mapped = Array.isArray(items) ? items.map((item) => this.mapRawApiAppointment(item)) : [];
+        const serverIds = new Set(mapped.map((r) => r.id));
+        const localBlocks = this.getAllAppointments().filter(
+          (apt) => apt.source === 'BLOCKED' && !serverIds.has(apt.id)
+        );
+        const merged = [...mapped, ...localBlocks];
+        this.saveAppointments(merged);
+        return merged;
+      }),
+      catchError(() => of(this.getAllAppointments()))
+    );
+  }
+
+  /**
+   * Fetches live appointments for a barber from GET /api/appointments/barber/{slug} (MongoDB).
+   * Syncs localStorage with authoritative backend data while preserving local-only BLOCKED intervals.
+   */
+  fetchBarberAppointmentsApi(barberSlug: string): Observable<AppointmentRecord[]> {
+    const cleanSlug = barberSlug.trim().toLowerCase();
+    if (!cleanSlug) {
+      return of([]);
+    }
+
+    return this.http.get<any[]>(`${this.appointmentsApiUrl}/barber/${cleanSlug}`).pipe(
+      timeout(3000),
+      map((items) => {
+        const mapped = Array.isArray(items) ? items.map((item) => this.mapRawApiAppointment(item)) : [];
+        this.syncBarberAppointmentsLocally(cleanSlug, mapped);
+        return this.getAppointmentsByBarber(cleanSlug);
+      }),
+      catchError(() => of(this.getAppointmentsByBarber(cleanSlug)))
+    );
+  }
+
+  /**
+   * Fetches live appointments for the currently authenticated client from GET /api/appointments/my.
+   * Security (Anti-IDOR): Does not send phone/email query parameters; the backend resolves the
+   * authenticated user's identity and registered phone strictly from the verified JWT token.
+   */
+  fetchMyAppointmentsApi(email: string, phone?: string): Observable<AppointmentRecord[]> {
+    return this.http.get<any[]>(`${this.appointmentsApiUrl}/my`).pipe(
+      timeout(3000),
+      map((items) =>
+        Array.isArray(items) ? items.map((item) => this.mapRawApiAppointment(item)) : []
+      ),
+      catchError(() => of(this.getAppointmentsByEmail(email, phone)))
+    );
+  }
+
+  /**
+   * Updates an existing appointment via PUT /api/appointments/{id} and synchronizes local cache.
+   */
+  updateAppointmentApi(
+    appointmentId: string,
+    changes: {
+      dateIso: string;
+      dateLabel: string;
+      startTime: string;
+      serviceId?: string;
+      serviceName?: string;
+      durationMinutes?: number;
+      priceRon?: number;
+      notes?: string;
+    }
+  ): Observable<AppointmentRecord | null> {
+    return this.http.put<any>(`${this.appointmentsApiUrl}/${appointmentId}`, changes).pipe(
+      timeout(3000),
+      map((apiRes) => {
+        const mapped = this.mapRawApiAppointment(apiRes);
+        this.upsertLocalAppointment(mapped);
+        return mapped;
+      }),
+      catchError((err) => {
+        if (err?.status === 0 || err?.name === 'TimeoutError') {
+          return of(this.updateAppointment(appointmentId, changes));
+        }
+        return throwError(() => err);
+      })
+    );
+  }
+
+  /**
+   * Cancels an existing appointment via PATCH /api/appointments/{id}/cancel and synchronizes local cache.
+   */
+  cancelAppointmentApi(appointmentId: string): Observable<boolean> {
+    return this.http.patch<any>(`${this.appointmentsApiUrl}/${appointmentId}/cancel`, {}).pipe(
+      timeout(3000),
+      map(() => {
+        this.cancelAppointment(appointmentId);
+        return true;
+      }),
+      catchError((err) => {
+        if (err?.status === 0 || err?.name === 'TimeoutError') {
+          return of(this.cancelAppointment(appointmentId));
+        }
+        return throwError(() => err);
+      })
+    );
+  }
+
+  /**
+   * Replaces stale client/online appointments for a barber in localStorage with live MongoDB records
+   * while keeping local-only barber BLOCKED breaks intact.
+   */
+  private syncBarberAppointmentsLocally(barberSlug: string, serverRecords: AppointmentRecord[]): void {
+    const cleanSlug = barberSlug.trim().toLowerCase();
+    const serverIds = new Set(serverRecords.map((r) => r.id));
+    const currentAll = this.getAllAppointments();
+
+    // Keep records for other barbers + local-only BLOCKED intervals not already in serverRecords
+    const preserved = currentAll.filter((apt) => {
+      if (apt.barberSlug.toLowerCase() !== cleanSlug) {
+        return true;
+      }
+      return apt.source === 'BLOCKED' && !serverIds.has(apt.id);
+    });
+
+    this.saveAppointments([...serverRecords, ...preserved]);
   }
 
   /**
@@ -1135,6 +1349,7 @@ export class ServiceCatalogService {
 
     const record: AppointmentRecord = {
       ...payload,
+      clientPhone: payload.clientPhone ? (normalizePhoneNumber(payload.clientPhone) || payload.clientPhone) : 'Fără număr',
       slotMinutes: duration,
       id: 'apt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
       barberSlug: payload.barberSlug.toLowerCase(),
@@ -1160,7 +1375,6 @@ export class ServiceCatalogService {
   blockTimeInterval(params: {
     barberSlug: string;
     barberName: string;
-    barberPhotoUrl: string;
     dateIso: string;
     dateLabel: string;
     startTime: string;
@@ -1179,7 +1393,6 @@ export class ServiceCatalogService {
       id: 'blk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
       barberSlug: params.barberSlug.toLowerCase(),
       barberName: params.barberName,
-      barberPhotoUrl: params.barberPhotoUrl,
       serviceId: 'blocked',
       serviceName: params.reason || 'Interval Blocat / Pauză',
       durationMinutes,
@@ -1215,7 +1428,6 @@ export class ServiceCatalogService {
   blockVacationRange(params: {
     barberSlug: string;
     barberName: string;
-    barberPhotoUrl: string;
     startDateIso: string;
     endDateIso: string;
     reason: string;
@@ -1246,7 +1458,6 @@ export class ServiceCatalogService {
       const rec = this.blockTimeInterval({
         barberSlug: params.barberSlug,
         barberName: params.barberName,
-        barberPhotoUrl: params.barberPhotoUrl,
         dateIso: iso,
         dateLabel: label,
         startTime: '00:00',
@@ -1297,10 +1508,15 @@ export class ServiceCatalogService {
             first.dateIso === last.dateIso
               ? first.dateLabel
               : `${first.dateLabel} – ${last.dateLabel}`,
-          timeLabel: `Concediu (${groupRecords.length} ${groupRecords.length === 1 ? 'zi' : 'zile'})`,
+          timeLabel: `${groupRecords.length} ${groupRecords.length === 1 ? 'zi' : 'zile'}`,
           reason: blk.notes || blk.serviceName || 'Concediu',
         });
       } else {
+        // Ignore stale single-day blocks that fall on days already closed in the barber's real active schedule
+        const effectiveDay = this.getEffectiveDayHours(clean, blk.dateIso);
+        if (!effectiveDay.working) {
+          continue;
+        }
         const isFullDay =
           blk.blockType === 'FULL_DAY' ||
           (blk.startMinutes <= 10 * 60 && blk.endMinutes >= 19 * 60);
@@ -1310,7 +1526,7 @@ export class ServiceCatalogService {
           blockType: isFullDay ? 'FULL_DAY' : 'INTERVAL',
           dateIso: blk.dateIso,
           label: blk.dateLabel,
-          timeLabel: isFullDay ? 'Toată ziua liberă' : `${blk.startTime} - ${blk.endTime}`,
+          timeLabel: isFullDay ? 'Toată ziua' : `${blk.startTime} – ${blk.endTime}`,
           reason: blk.notes || blk.serviceName || 'Indisponibil',
         });
       }
@@ -1493,7 +1709,22 @@ export class ServiceCatalogService {
         this.saveAppointments(seeded);
         return seeded;
       }
-      return JSON.parse(raw) as AppointmentRecord[];
+      const parsed = JSON.parse(raw) as AppointmentRecord[];
+      // Auto-heal and normalize clientPhone on all stored appointments so typos like 0400770426308 are cleanly fixed
+      let modified = false;
+      for (const apt of parsed) {
+        if (apt.clientPhone && apt.clientPhone !== 'Fără număr') {
+          const norm = normalizePhoneNumber(apt.clientPhone);
+          if (norm && norm !== apt.clientPhone) {
+            apt.clientPhone = norm;
+            modified = true;
+          }
+        }
+      }
+      if (modified) {
+        this.saveAppointments(parsed);
+      }
+      return parsed;
     } catch {
       return [];
     }
@@ -1588,7 +1819,6 @@ export class ServiceCatalogService {
         id: 'apt-demo-upcoming-1',
         barberSlug: 'filip',
         barberName: 'Filip',
-        barberPhotoUrl: '/images/Filip.jpg',
         serviceId: 's-filip-2',
         serviceName: 'Tuns + Barbă',
         durationMinutes: 60,
@@ -1615,7 +1845,6 @@ export class ServiceCatalogService {
         id: 'apt-demo-phone-1',
         barberSlug: 'filip',
         barberName: 'Filip',
-        barberPhotoUrl: '/images/Filip.jpg',
         serviceId: 's-filip-1',
         serviceName: 'Tuns & Styling',
         durationMinutes: 45,
@@ -1640,7 +1869,6 @@ export class ServiceCatalogService {
         id: 'apt-demo-upcoming-2',
         barberSlug: 'filip',
         barberName: 'Filip',
-        barberPhotoUrl: '/images/Filip.jpg',
         serviceId: 's-filip-1',
         serviceName: 'Tuns & Styling',
         durationMinutes: 45,
@@ -1666,7 +1894,6 @@ export class ServiceCatalogService {
         id: 'apt-demo-upcoming-3',
         barberSlug: 'filip',
         barberName: 'Filip',
-        barberPhotoUrl: '/images/Filip.jpg',
         serviceId: 's-filip-3',
         serviceName: 'Aranjat & Contur Barbă',
         durationMinutes: 30,
@@ -1692,7 +1919,6 @@ export class ServiceCatalogService {
         id: 'apt-demo-sebi-1',
         barberSlug: 'sebi',
         barberName: 'Sebi',
-        barberPhotoUrl: '/images/Sebi.jpg',
         serviceId: 's-sebi-2',
         serviceName: 'Tuns + Barbă',
         durationMinutes: 60,
@@ -1719,7 +1945,6 @@ export class ServiceCatalogService {
         id: 'apt-demo-past-1',
         barberSlug: 'sebi',
         barberName: 'Sebi',
-        barberPhotoUrl: '/images/Sebi.jpg',
         serviceId: 's-sebi-1',
         serviceName: 'Tuns & Styling',
         durationMinutes: 45,

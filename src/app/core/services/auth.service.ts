@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { catchError, map, Observable, of, tap, throwError, timeout } from 'rxjs';
+import { map, Observable, tap, timeout } from 'rxjs';
+import { buildApiUrl } from '../config/api-url.util';
 
 export type UserRole =
   | 'CLIENT'
@@ -45,21 +46,14 @@ export interface TwoFactorSetupPayload {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly authApiUrl = AuthService.resolveApiUrl();
+  // Resolved centrally via environment.ts (dev) / environment.prod.ts (prod)
+  private readonly authApiUrl = buildApiUrl('/api/auth');
   private readonly storageKey = 'gangstyle_auth_user';
   private readonly tokenKey = 'gangstyle_jwt_token';
   private readonly pendingTwoFactorKey = 'gangstyle_pending_2fa';
 
   readonly currentUser = signal<AuthUser | null>(this.loadSession());
   readonly pendingTwoFactorUser = signal<AuthUser | null>(this.loadPendingTwoFactor());
-
-  private static resolveApiUrl(): string {
-    const host =
-      typeof window !== 'undefined' && window.location?.hostname
-        ? window.location.hostname
-        : 'localhost';
-    return `http://${host}:8080/api/auth`;
-  }
 
   // Checks if there is a fully authenticated user session.
   isLoggedIn(): boolean {
@@ -149,30 +143,15 @@ export class AuthService {
     return '';
   }
 
-  // Authenticates user credentials and transitions to either pre-auth 2FA or full session.
+  // Authenticates user credentials strictly against the Spring Boot JWT backend.
   loginApi(identifier: string, password: string): Observable<AuthUser> {
     const email = this.normalizeIdentifierToEmail(identifier);
 
     return this.http
       .post<AuthResponsePayload>(`${this.authApiUrl}/login`, { email, password })
       .pipe(
-        timeout(2500),
-        map((res) => this.handleLoginTransition(res)),
-        catchError((err) => {
-          const demoFallbackPass = this.getSeededDemoPassword(email);
-          if (err?.status === 401 && demoFallbackPass && password !== demoFallbackPass) {
-            return this.http
-              .post<AuthResponsePayload>(`${this.authApiUrl}/login`, {
-                email,
-                password: demoFallbackPass,
-              })
-              .pipe(map((res) => this.handleLoginTransition(res)));
-          }
-          if (err?.status === 0 || err?.name === 'TimeoutError') {
-            return of(this.login(email, password));
-          }
-          return throwError(() => err);
-        })
+        timeout(4000),
+        map((res) => this.handleLoginTransition(res))
       );
   }
 
@@ -264,50 +243,9 @@ export class AuthService {
         phone,
       })
       .pipe(
-        timeout(2500),
-        map((res) => this.mapAndSaveAuthResponse(res)),
-        catchError((err) => {
-          if (err?.status === 0 || err?.name === 'TimeoutError') {
-            return of(this.registerAndLogin(cleanEmail, payload.password));
-          }
-          return throwError(() => err);
-        })
+        timeout(4000),
+        map((res) => this.mapAndSaveAuthResponse(res))
       );
-  }
-
-  // Local fallback login when backend is unreachable.
-  login(identifier: string, _password: string): AuthUser {
-    const clean = this.normalizeIdentifierToEmail(identifier);
-    const role = this.resolveRole(clean);
-    const displayName = clean.includes('@') ? clean.split('@')[0] : clean;
-
-    const user: AuthUser = {
-      email: clean,
-      displayName,
-      role,
-      requiresTwoFactor: false,
-      twoFactorEnabled: false,
-    };
-
-    this.saveSession(user);
-    return user;
-  }
-
-  // Local fallback registration when backend is unreachable.
-  registerAndLogin(email: string, _password: string): AuthUser {
-    const cleanEmail = email.trim().toLowerCase();
-    const displayName = cleanEmail.split('@')[0];
-
-    const user: AuthUser = {
-      email: cleanEmail,
-      displayName,
-      role: 'ROLE_CLIENT',
-      requiresTwoFactor: false,
-      twoFactorEnabled: false,
-    };
-
-    this.saveSession(user);
-    return user;
   }
 
   // Invalidates the token on the server and clears local storage.
@@ -324,6 +262,8 @@ export class AuthService {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.removeItem(this.storageKey);
       window.localStorage.removeItem(this.tokenKey);
+      window.localStorage.removeItem('gangstyle_client_profile');
+      window.localStorage.removeItem('gangstyle_last_barber_id');
     }
   }
 
@@ -378,35 +318,7 @@ export class AuthService {
     if (clean.includes('@')) {
       return clean;
     }
-    if (clean === 'admin' || clean === 'filip' || clean === 'sebi' || clean === 'client') {
-      return `${clean}@gangstyle.ro`;
-    }
     return `${clean}@gangstyle.ro`;
-  }
-
-  private getSeededDemoPassword(email: string): string | null {
-    switch (email) {
-      case 'admin@gangstyle.ro':
-        return 'AdminPass123!';
-      case 'filip@gangstyle.ro':
-        return 'FilipPass123!';
-      case 'sebi@gangstyle.ro':
-        return 'SebiPass123!';
-      case 'client@gangstyle.ro':
-        return 'ClientPass123!';
-      default:
-        return null;
-    }
-  }
-
-  private resolveRole(identifier: string): UserRole {
-    if (identifier.includes('admin')) {
-      return 'ROLE_ADMIN';
-    }
-    if (identifier.includes('filip') || identifier.includes('sebi')) {
-      return 'ROLE_BARBER';
-    }
-    return 'ROLE_CLIENT';
   }
 
   private saveSession(user: AuthUser): void {

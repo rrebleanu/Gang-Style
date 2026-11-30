@@ -57,19 +57,23 @@ export class Auth {
     this.showRegisterPassword.update((v) => !v);
   }
 
+  // Switches cleanly to Registration view and resets stale validation states.
   openRegisterSection(): void {
     this.showRegister.set(true);
+    this.registerSubmitted.set(false);
+    this.registerForm.markAsUntouched();
     this.authErrorMessage.set(null);
+    this.authSuccessMessage.set(null);
+    this.forgotPasswordOpen.set(false);
+  }
 
-    setTimeout(() => {
-      if (typeof window !== 'undefined' && window.innerWidth <= 700) {
-        this.registerSection?.nativeElement.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        });
-      }
-      this.registerEmailInput?.nativeElement.focus();
-    }, 120);
+  // Switches cleanly back to Login view and resets stale validation states.
+  openLoginSection(): void {
+    this.showRegister.set(false);
+    this.loginSubmitted.set(false);
+    this.loginForm.markAsUntouched();
+    this.authErrorMessage.set(null);
+    this.authSuccessMessage.set(null);
   }
 
   // Submits login credentials and stores the received JWT token.

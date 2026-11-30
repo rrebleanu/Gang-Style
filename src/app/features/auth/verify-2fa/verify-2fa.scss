@@ -26,9 +26,10 @@
   text-align: center;
 
   &--error {
-    background: rgba(239, 68, 68, 0.14);
-    border-color: rgba(239, 68, 68, 0.45);
-    color: #f87171;
+    // Muted luxury red feedback alert
+    background: rgba(201, 104, 104, 0.12);
+    border-color: rgba(201, 104, 104, 0.35);
+    color: #d47878;
   }
 }
 
@@ -120,14 +121,14 @@
     }
 
     &--invalid {
-      border-color: #ef4444;
+      border-color: #c96868;
     }
   }
 
   &__error {
     margin: 0;
     font-size: 0.8rem;
-    color: #f87171;
+    color: #d47878;
     text-align: center;
   }
 }

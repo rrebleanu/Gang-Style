@@ -31,6 +31,18 @@ export const routes: Routes = [
       import('./features/public/contact/contact').then((m) => m.Contact),
   },
 
+  // Legal pages
+  {
+    path: 'termeni',
+    loadComponent: () =>
+      import('./features/legal/terms/terms').then((m) => m.TermsComponent),
+  },
+  {
+    path: 'confidentialitate',
+    loadComponent: () =>
+      import('./features/legal/privacy/privacy').then((m) => m.PrivacyComponent),
+  },
+
   // Authentication pages
   {
     path: 'login',

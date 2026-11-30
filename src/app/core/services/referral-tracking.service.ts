@@ -144,22 +144,19 @@ export class ReferralTrackingService {
     baseUrl?: string,
     barberList?: Array<{ name: string; slug: string }>
   ): ReferralLinkOption[] {
-    // Dynamically detect domain: in production, use active browser origin; during local dev, default to https://gangstyle.ro
+    // Always use the active browser origin dynamically (works on localhost, ngrok, and any live production domain)
     let origin = baseUrl;
-    if (!origin && typeof window !== 'undefined' && window.location) {
-      const current = window.location.origin;
-      if (!current.includes('localhost') && !current.includes('127.0.0.1')) {
-        origin = current;
-      }
+    if (!origin && typeof window !== 'undefined' && window.location?.origin) {
+      origin = window.location.origin;
     }
-    origin = origin || 'https://gangstyle.ro';
+    origin = (origin || 'https://gangstyle.ro').replace(/\/+$/, '');
 
     const baseLinks: ReferralLinkOption[] = [
       {
         key: 'MAPS',
         label: 'Google Maps & Business',
         param: 'ref=maps',
-        url: `${origin}?ref=maps`,
+        url: `${origin}/?ref=maps`,
         icon: '📍',
         description: 'Pentru butonul „Rezervă” sau „Website” din profilul Google Business & Maps',
       },
@@ -167,7 +164,7 @@ export class ReferralTrackingService {
         key: 'WHATSAPP',
         label: 'WhatsApp Share',
         param: 'ref=whatsapp',
-        url: `${origin}?ref=whatsapp`,
+        url: `${origin}/?ref=whatsapp`,
         icon: '💬',
         description: 'Pentru mesaje pe WhatsApp trimise clienților și grupurilor',
       },
@@ -175,7 +172,7 @@ export class ReferralTrackingService {
         key: 'INSTAGRAM',
         label: 'Instagram Bio',
         param: 'ref=instagram',
-        url: `${origin}?ref=instagram`,
+        url: `${origin}/?ref=instagram`,
         icon: '📸',
         description: 'Pentru link-ul din bio la profilul @gangstyle sau story-uri',
       },
@@ -183,31 +180,14 @@ export class ReferralTrackingService {
         key: 'PRIETEN',
         label: 'Recomandare Prieteni',
         param: 'ref=prieten',
-        url: `${origin}?ref=prieten`,
+        url: `${origin}/?ref=prieten`,
         icon: '🤝',
         description: 'Link general de recomandare distribuit de clienți',
       },
     ];
 
-    // Dynamically generate links for all active barbers in the salon
-    const activeBarbers =
-      barberList && barberList.length > 0
-        ? barberList
-        : [
-            { name: 'Filip', slug: 'filip' },
-            { name: 'Sebi', slug: 'sebi' },
-          ];
-
-    const barberLinks: ReferralLinkOption[] = activeBarbers.map((b) => ({
-      key: `BARBER_${b.slug.toUpperCase()}`,
-      label: `Recomandare ${b.name}`,
-      param: `ref=${b.slug}`,
-      url: `${origin}?ref=${b.slug}`,
-      icon: b.slug === 'sebi' ? '✂️' : '💈',
-      description: `Pentru clienții care vin direct prin recomandarea lui ${b.name}`,
-    }));
-
-    return [...baseLinks, ...barberLinks];
+    // General site-wide shareable links (works for the entire salon regardless of chosen barber)
+    return baseLinks;
   }
 
   /**

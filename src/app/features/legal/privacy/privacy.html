@@ -1,0 +1,109 @@
+<main class="legal-page">
+  <div class="legal-shell">
+    <a routerLink="/" class="legal-back">&larr; Înapoi la pagina principală</a>
+
+    <article class="legal-card">
+      <header class="legal-head">
+        <span class="legal-tag">Protecția Datelor &middot; {{ company.brandName }}</span>
+        <h1 class="legal-title">Politică de confidențialitate</h1>
+      </header>
+
+      <div class="legal-body">
+        <section class="legal-section">
+          <h2>1. Ce date colectăm și de ce</h2>
+          <p>
+            Datele personale sunt administrate de <strong>{{ company.legalName }}</strong> (CUI {{ company.cui }},
+            {{ company.regCom }}, {{ company.workLocation }}). Toate programările la
+            <strong>{{ company.brandName }}</strong> se realizează direct pe această platformă, fără intermediari.
+            Colectăm strict informațiile necesare pentru a-ți gestiona programările și contul:
+          </p>
+          <ul>
+            <li>
+              <strong>La o programare online:</strong> nume, prenume, număr de telefon, adresă de email, frizerul
+              ales, pachetul de servicii, data și ora. Aceste date sunt necesare pentru înregistrarea locului în
+              agenda frizerului și pentru a te putea contacta dacă intervine o modificare de program.
+            </li>
+            <li>
+              <strong>În Contul Meu:</strong> datele de conectare (email și parolă protejată, plus protecție opțională
+              suplimentară) și istoricul programărilor din cont, pentru a putea vizualiza, reprograma sau anula rapid
+              programările active.
+            </li>
+          </ul>
+        </section>
+
+        <section class="legal-section">
+          <h2>2. Ce NU colectăm</h2>
+          <ul>
+            <li>Nu solicităm și nu stocăm date de card bancar sau informații financiare — plata serviciilor se face exclusiv în salon.</li>
+            <li>Nu colectăm date sensibile și nu vindem datele tale către terți în scopuri publicitare.</li>
+          </ul>
+        </section>
+
+        <section class="legal-section">
+          <h2>3. Reținerea ultimului frizer</h2>
+          <p>
+            Pentru a simplifica programările următoare, site-ul poate afișa eticheta <strong>„Ultima vizită”</strong>
+            în dreptul frizerului la care ai fost cel mai recent:
+          </p>
+          <ul>
+            <li>
+              <strong>Dacă ești conectat în cont:</strong> ultimul frizer este afișat exclusiv pe baza programărilor
+              tale reale salvate în cont.
+            </li>
+            <li>
+              <strong>Dacă te programezi fără cont:</strong> după confirmarea programării te întrebăm discret dacă
+              dorești să reținem pe dispozitivul tău frizerul ales. Informația este salvată <strong>doar dacă apeși
+              „Da, reține”</strong>; dacă refuzi sau închizi pagina, nu se salvează nimic. Poți șterge această
+              preferință oricând apăsând „Nu mă mai ține minte” sau din setările browserului.
+            </li>
+          </ul>
+        </section>
+
+        <section class="legal-section">
+          <h2>4. Date de funcționare și harta locației</h2>
+          <p>
+            Site-ul păstrează în browser doar datele strict necesare pentru menținerea conectării în cont și
+            funcționarea formularului de programare, precum și harta Google Maps pentru afișarea adresei salonului
+            din Giurgiu. Nu folosim sisteme de publicitate sau urmărire comercială.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>5. Păstrarea și siguranța datelor</h2>
+          <p>
+            Datele contului și istoricul programărilor sunt păstrate atât timp cât utilizezi serviciile salonului sau
+            până când ne ceri ștergerea contului. Conexiunea la site este securizată, parolele sunt protejate, iar
+            accesul la programări este limitat strict la personalul salonului.
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>6. Drepturile tale</h2>
+          <p>
+            Conform legislației europene și naționale privind protecția datelor, ai dreptul să afli ce date avem
+            despre tine și să ceri oricând corectarea, ștergerea sau limitarea folosirii acestora, printr-un simplu
+            mesaj la <a [href]="'mailto:' + company.email">{{ company.email }}</a> sau telefonic la
+            <a [href]="company.phoneHref">{{ company.phone }}</a>; răspundem în cel mult 30 de zile. Dacă consideri că
+            drepturile tale nu au fost respectate, te poți adresa Autorității Naționale de Supraveghere a Prelucrării
+            Datelor cu Caracter Personal (<a href="https://www.dataprotection.ro/" target="_blank" rel="noopener">dataprotection.ro</a>).
+          </p>
+        </section>
+
+        <section class="legal-section">
+          <h2>7. Actualizări și contact</h2>
+          <p>
+            Putem actualiza periodic această politică atunci când apar modificări legislative sau tehnice, versiunea
+            curentă fiind publicată permanent pe această pagină. Pentru întrebări legate de confidențialitate, ne poți
+            contacta la <a [href]="'mailto:' + company.email">{{ company.email }}</a> sau la
+            <a [href]="company.phoneHref">{{ company.phone }}</a>.
+          </p>
+        </section>
+      </div>
+
+      <footer class="legal-foot">
+        <span>Consultă și regulile de utilizare a platformei:</span>
+        <a routerLink="/termeni">Termeni și condiții &rarr;</a>
+      </footer>
+    </article>
+  </div>
+</main>

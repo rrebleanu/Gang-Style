@@ -73,21 +73,23 @@
           </div>
           <span class="stepper__line" [class.stepper__line--done]="currentStep() > 2"></span>
 
-          <div
-            class="stepper__item"
-            [class.stepper__item--active]="currentStep() === 3"
-            [class.stepper__item--done]="currentStep() > 3"
-          >
-            <span class="stepper__circle">3</span>
-            <span class="stepper__label">Detalii</span>
-          </div>
-          <span class="stepper__line" [class.stepper__line--done]="currentStep() > 3"></span>
+          @if (!isRescheduleMode()) {
+            <div
+              class="stepper__item"
+              [class.stepper__item--active]="currentStep() === 3"
+              [class.stepper__item--done]="currentStep() > 3"
+            >
+              <span class="stepper__circle">3</span>
+              <span class="stepper__label">Detalii</span>
+            </div>
+            <span class="stepper__line" [class.stepper__line--done]="currentStep() > 3"></span>
+          }
 
           <div
             class="stepper__item"
             [class.stepper__item--active]="currentStep() === 4"
           >
-            <span class="stepper__circle">4</span>
+            <span class="stepper__circle">{{ isRescheduleMode() ? 3 : 4 }}</span>
             <span class="stepper__label">Rezumat</span>
           </div>
         </nav>
@@ -436,9 +438,15 @@
         <!-- STEP 4: Final Summary before Confirmation -->
         @if (currentStep() === 4) {
           <section class="step-card" aria-labelledby="step4-title">
-            <h2 id="step4-title" class="step-card__title">Rezumatul Programării</h2>
+            <h2 id="step4-title" class="step-card__title">
+              {{ isRescheduleMode() ? 'Confirmă Reprogramarea' : 'Rezumatul Programării' }}
+            </h2>
             <p class="step-card__lead">
-              Verifică detaliile de mai jos înainte de a confirma programarea.
+              @if (isRescheduleMode()) {
+                Programarea anterioară va fi înlocuită automat cu noul serviciu și interval orar selectat.
+              } @else {
+                Verifică detaliile de mai jos înainte de a confirma programarea.
+              }
             </p>
 
             @if (bookingError(); as err) {
@@ -512,28 +520,30 @@
                 </div>
               }
 
-              <div class="summary-row">
-                <span class="summary-row__label">Client</span>
-                <span class="summary-row__value">
-                  {{ clientForm.controls.lastName.value }} {{ clientForm.controls.firstName.value }}
-                </span>
-              </div>
-
-              <div class="summary-row">
-                <span class="summary-row__label">E-mail confirmare</span>
-                <span class="summary-row__value">{{ clientForm.controls.email.value }}</span>
-              </div>
-
-              <div class="summary-row">
-                <span class="summary-row__label">Telefon</span>
-                <span class="summary-row__value">{{ displaySummaryPhone() }}</span>
-              </div>
-
-              @if (clientForm.controls.notes.value) {
+              @if (!isRescheduleMode()) {
                 <div class="summary-row">
-                  <span class="summary-row__label">Detalii</span>
-                  <span class="summary-row__value">{{ clientForm.controls.notes.value }}</span>
+                  <span class="summary-row__label">Client</span>
+                  <span class="summary-row__value">
+                    {{ clientForm.controls.lastName.value }} {{ clientForm.controls.firstName.value }}
+                  </span>
                 </div>
+
+                <div class="summary-row">
+                  <span class="summary-row__label">E-mail confirmare</span>
+                  <span class="summary-row__value">{{ clientForm.controls.email.value }}</span>
+                </div>
+
+                <div class="summary-row">
+                  <span class="summary-row__label">Telefon</span>
+                  <span class="summary-row__value">{{ displaySummaryPhone() }}</span>
+                </div>
+
+                @if (clientForm.controls.notes.value) {
+                  <div class="summary-row">
+                    <span class="summary-row__label">Detalii</span>
+                    <span class="summary-row__value">{{ clientForm.controls.notes.value }}</span>
+                  </div>
+                }
               }
 
               @if (selectedService(); as srv) {
@@ -565,7 +575,11 @@
                 [disabled]="isSubmittingBooking()"
                 (click)="confirmBooking()"
               >
-                {{ isSubmittingBooking() ? 'Se confirmă programarea...' : 'Confirmă Programarea ✓' }}
+                {{
+                  isSubmittingBooking()
+                    ? (isRescheduleMode() ? 'Se salvează reprogramarea...' : 'Se confirmă programarea...')
+                    : (isRescheduleMode() ? 'Confirmă Reprogramarea ✓' : 'Confirmă Programarea ✓')
+                }}
               </button>
             </div>
           </section>
@@ -574,7 +588,9 @@
         <!-- Confirmed Screen -->
         <section class="step-card confirmed-card" aria-live="polite">
           <div class="confirmed-card__badge">✓</div>
-          <h2 class="confirmed-card__title">Programare Confirmată!</h2>
+          <h2 class="confirmed-card__title">
+            {{ isRescheduleMode() ? 'Programare Reprogramată!' : 'Programare Confirmată!' }}
+          </h2>
           <p class="confirmed-card__text">
             Mulțumim,
             <strong>{{ confirmedAppointment()?.clientFirstName || clientForm.controls.firstName.value }}</strong>!

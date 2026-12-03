@@ -1,16 +1,4 @@
 <main class="verify-page">
-  @if (successMessage(); as msg) {
-    <div class="verify-banner" role="status">
-      &#10003; {{ msg }}
-    </div>
-  }
-
-  @if (errorMessage(); as errMsg) {
-    <div class="verify-banner verify-banner--error" role="alert">
-      &#9888; {{ errMsg }}
-    </div>
-  }
-
   <section class="verify-card" aria-labelledby="verify-title">
     <div class="verify-card__badge">PASUL 2 DIN 2 &middot; SECURITATE 2FA</div>
     <h1 id="verify-title" class="verify-card__title">Verificare în Doi Pași</h1>
@@ -19,6 +7,19 @@
       pentru contul
       <strong>{{ authService.pendingTwoFactorUser()?.email || 'selectat' }}</strong>.
     </p>
+
+    <!-- Inline status/error alerts inside the card so they are never clipped by the fixed navbar -->
+    @if (successMessage(); as msg) {
+      <div class="verify-banner" role="status">
+        &#10003; {{ msg }}
+      </div>
+    }
+
+    @if (errorMessage(); as errMsg) {
+      <div class="verify-banner verify-banner--error" role="alert">
+        &#9888; {{ errMsg }}
+      </div>
+    }
 
     <form [formGroup]="verifyForm" (ngSubmit)="onVerifySubmit()" class="verify-form" novalidate>
       <div class="verify-field">

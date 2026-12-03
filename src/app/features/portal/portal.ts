@@ -744,7 +744,7 @@ export class Portal implements OnInit, OnDestroy {
 
   rescheduleOneClick(apt: AppointmentRecord): void {
     this.router.navigate(['/', apt.barberSlug], {
-      queryParams: { serviceId: apt.serviceId },
+      queryParams: { serviceId: apt.serviceId, rescheduleId: apt.id },
     });
   }
 

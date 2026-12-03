@@ -798,7 +798,7 @@
               >
                 <div class="client-history-trigger__left">
                   <span class="client-history-trigger__icon">&#128340;</span>
-                  <span class="client-history-trigger__title">Istoric vizite anterioare</span>
+                  <span class="client-history-trigger__title">Istoric programări</span>
                   <span class="client-history-trigger__badge">{{ historyAppointments().length }}</span>
                 </div>
                 <span class="client-history-trigger__arrow">
@@ -824,6 +824,19 @@
                           </div>
                         </div>
                       </div>
+                      <!-- Clear status pill so cancelled future bookings are not mistaken for completed past visits -->
+                      <span
+                        class="client-history-status"
+                        [class.client-history-status--cancelled]="apt.status === 'CANCELLED' || apt.status === 'NO_SHOW'"
+                      >
+                        @if (apt.status === 'CANCELLED') {
+                          Anulată
+                        } @else if (apt.status === 'NO_SHOW') {
+                          Neprezentare
+                        } @else {
+                          Finalizată
+                        }
+                      </span>
                     </article>
                   }
                 </div>

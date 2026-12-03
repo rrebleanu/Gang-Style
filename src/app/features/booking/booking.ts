@@ -73,6 +73,10 @@ export class Booking implements OnInit {
   readonly linkCopied = signal(false);
   readonly rememberBarberChoice = signal<'pending' | 'saved' | 'dismissed'>('pending');
 
+  // Reschedule mode: when set (?rescheduleId=...), updates the existing appointment in place and skips Step 3
+  readonly rescheduleAppointmentId = signal<string | null>(null);
+  readonly isRescheduleMode = computed(() => !!this.rescheduleAppointmentId());
+
   // Lightbox gallery state
   readonly activePhotoIndex = signal<number | null>(null);
 
@@ -351,7 +355,9 @@ export class Booking implements OnInit {
           }
         }
 
-        // If navigated via 1-Click Reschedule (?serviceId=...), pre-select service and jump to Step 2
+        // If navigated via 1-Click Reschedule (?serviceId=...&rescheduleId=...), pre-select service and jump to Step 2
+        const rescheduleId = this.route.snapshot.queryParamMap.get('rescheduleId');
+        this.rescheduleAppointmentId.set(rescheduleId ? rescheduleId.trim() : null);
         const preselectedId = this.route.snapshot.queryParamMap.get('serviceId');
         if (preselectedId) {
           const matchedService = services.find((s) => s.id === preselectedId);
@@ -476,6 +482,13 @@ export class Booking implements OnInit {
     if (!this.selectedSlot()) {
       return;
     }
+    // In reschedule mode, skip personal details form and go straight to summary/confirmation
+    if (this.isRescheduleMode()) {
+      this.bookingError.set(null);
+      this.currentStep.set(4);
+      this.scrollToTop();
+      return;
+    }
     this.currentStep.set(3);
     this.scrollToTop();
   }
@@ -506,7 +519,8 @@ export class Booking implements OnInit {
     this.bookingError.set(null);
     const step = this.currentStep();
     if (step > 1) {
-      const targetStep = (step - 1) as 1 | 2 | 3 | 4;
+      // In reschedule mode, Step 3 (personal details) is skipped
+      const targetStep = (this.isRescheduleMode() && step === 4 ? 2 : step - 1) as 1 | 2 | 3 | 4;
       this.currentStep.set(targetStep);
       if (targetStep === 2) {
         this.loadRealSlotsForSelectedDate();
@@ -565,6 +579,43 @@ export class Booking implements OnInit {
         'Data selectată depășește orizontul maxim de 14 zile sau este în trecut.'
       );
       this.bookingError.set(err);
+      return;
+    }
+
+    // Reschedule mode: update the existing appointment in place via PUT /api/appointments/{id}
+    // so the old confirmed slot is automatically freed without creating a duplicate booking.
+    const rescheduleId = this.rescheduleAppointmentId();
+    if (rescheduleId) {
+      this.isSubmittingBooking.set(true);
+      this.catalogService
+        .updateAppointmentApi(rescheduleId, {
+          dateIso,
+          dateLabel: this.selectedDayLabel(),
+          startTime: slot.startTime,
+          serviceId: service.id,
+          serviceName: service.name,
+          durationMinutes: service.durationMinutes,
+          priceRon: service.priceRon,
+        })
+        .subscribe({
+          next: (updatedRecord) => {
+            this.isSubmittingBooking.set(false);
+            if (updatedRecord) {
+              this.confirmedAppointment.set(updatedRecord);
+            }
+            this.isConfirmed.set(true);
+            this.scrollToTop();
+          },
+          error: (err) => {
+            this.isSubmittingBooking.set(false);
+            const appErr = this.errorHandler.handleBookingError(err);
+            this.bookingError.set(appErr);
+            if (err?.status === 409) {
+              this.loadRealSlotsForSelectedDate();
+            }
+            this.scrollToTop();
+          },
+        });
       return;
     }
 

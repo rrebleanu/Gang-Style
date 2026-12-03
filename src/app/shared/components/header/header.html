@@ -24,16 +24,17 @@
     } @else {
       <a
         routerLink="/login"
-        class="nav-pill nav-pill--account nav-pill--compact"
+        class="nav-pill nav-pill--login nav-pill--compact"
         routerLinkActive="active"
         (click)="closeMenu()"
       >
         <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-          <circle cx="12" cy="7" r="4"></circle>
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+          <polyline points="10 17 15 12 10 7"></polyline>
+          <line x1="15" y1="12" x2="3" y2="12"></line>
         </svg>
-        <span class="pill-long">Contul Meu</span>
-        <span class="pill-short">Cont</span>
+        <span class="pill-long">Autentificare</span>
+        <span class="pill-short">Login</span>
       </a>
     }
 
@@ -113,15 +114,16 @@
       } @else {
         <a
           routerLink="/login"
-          class="nav-pill nav-pill--account desktop-only"
+          class="nav-pill nav-pill--login desktop-only"
           routerLinkActive="active"
           (click)="closeMenu()"
         >
           <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
           </svg>
-          <span>Contul Meu</span>
+          <span>Autentificare</span>
         </a>
       }
 

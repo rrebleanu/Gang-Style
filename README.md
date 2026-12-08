@@ -2,14 +2,30 @@
 
 Full-stack booking and salon management web app built for **Gang Style Barber Shop (Giurgiu)**.
 
+## Video Demo
+
+[![Watch Gang Style Demo on YouTube](https://img.youtube.com/vi/wmVV9-2Nmy0/maxresdefault.jpg)](https://youtu.be/wmVV9-2Nmy0)
+
+▶ **[Watch Full Walkthrough on YouTube](https://youtu.be/wmVV9-2Nmy0)**
+
 ## Overview
 
-Small barbershops usually manage appointments through phone calls, paper notebooks, or third-party apps that take commissions and promote competing salons. This app provides a direct booking site and an internal management portal:
+Replaces manual phone/message scheduling and commission-based booking platforms with a dedicated storefront and internal salon management portal:
 
 - **Public pages & booking (`/`, `/:slug`):** salon overview, barber profiles (`/filip`, `/sebi`), portfolio photos, and real-time slot booking for guests or registered clients.
-- **Client dashboard (`/dashboard`):** upcoming bookings, visit history, free cancellation up to 3 hours before the visit, and optional 2FA setup.
+- **Client dashboard (`/dashboard`):** upcoming bookings, booking history, 1-click in-place rescheduling, free cancellation up to 3 hours before the visit, and optional 2FA setup.
 - **Barber dashboard (`/dashboard`):** personal daily/weekly agenda with search, edit/reschedule/cancel actions, manual phone bookings, time-off blocking, portfolio uploads, and blocked clients list.
 - **Admin panel (`/admin`):** salon KPIs, barber/referral stats, client list, full Services CRUD, full agenda, and blocked clients management.
+
+## Screenshots
+
+| Public Landing Page | Online Booking Flow |
+| :---: | :---: |
+| <img src="docs/screenshots/01-landing.png" alt="Public Landing Page" width="100%" /> | <img src="docs/screenshots/02-booking.png" alt="Online Booking Flow" width="100%" /> |
+
+| Barber Agenda Dashboard | Admin Panel & KPIs |
+| :---: | :---: |
+| <img src="docs/screenshots/03-barber-dashboard.png" alt="Barber Agenda Dashboard" width="100%" /> | <img src="docs/screenshots/04-admin-panel.png" alt="Admin Panel & KPIs" width="100%" /> |
 
 ## Tech Stack
 
@@ -31,7 +47,7 @@ Single repository with an Angular frontend in the root and a Spring Boot REST AP
 ├── proxy.conf.json    # forwards /api/* to http://localhost:8080 in dev
 └── backend/
     └── src/main/java/ro/gangstyle/api/
-        ├── config/    # SecurityConfig, DataInitializer (@Profile("dev"))
+        ├── config/    # SecurityConfig, DataInitializer (dev profile only)
         ├── controller/# Auth, Appointments, Availability, Barbers, Services, Admin
         ├── service/   # booking rules, overlap checks, availability, email
         ├── repository/# MongoDB repositories
@@ -41,7 +57,7 @@ Single repository with an Angular frontend in the root and a Spring Boot REST AP
         └── exception/ # GlobalExceptionHandler and custom exceptions
 ```
 
-**MongoDB collections:** `users`, `barbers`, `services` *(CRUD #1)*, `appointments` *(CRUD #2)*, and `revoked_tokens` (logged-out JWTs).
+**MongoDB collections:** `users`, `barbers`, `services`, `appointments`, and `revoked_tokens` (revoked JWTs after logout).
 
 ## Running Locally
 
@@ -87,7 +103,7 @@ Configuration is split between `application-dev.properties` (used locally by def
 
 ## Demo Accounts (`dev` profile only)
 
-Created automatically on first startup by `DataInitializer` (`@Profile("dev")`):
+Created automatically on first startup when running with the `dev` profile:
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
@@ -113,14 +129,14 @@ Created automatically on first startup by `DataInitializer` (`@Profile("dev")`):
 ## Future Improvements
 
 - **Flexible / approval-based booking:** based on feedback from the salon's barbers (whose schedules change day by day), add a mode where days are closed by default and barbers either open specific hours manually or approve client booking requests.
-- **Automated SMS/WhatsApp reminders** before scheduled appointments.
+- **Automated email reminders** before scheduled appointments.
 - **Cloud storage** (e.g. S3 or Cloudinary) for barber portfolio images instead of storing them in MongoDB.
 - **More automated tests** covering booking rules, permissions, and main UI flows.
 
 ## AI Usage
 
-I used AI assistants during development to speed up coding, debug issues, and review security, while testing everything myself and making the final product and UX decisions:
+AI tools were used during development to speed up boilerplate, debug layout and CORS issues, and run a final security pass, while all product decisions and testing were done manually:
 
-- **What I used AI for:** generating repetitive Angular forms and responsive SCSS layouts, helping wire up Spring Security JWT/2FA filters and backend DTOs, debugging mobile layout overflows (`393px`) and proxy/CORS issues, and running a final security review.
-- **What I accepted:** keeping Angular in the root with Spring Boot under `backend/` in one repo, replacing wide Admin tables with mobile cards, and applying the security review fixes (removing `?phone=` IDOR on `/api/appointments/my`, isolating barber agendas/portfolios, adding rate limiting, saving revoked JWTs in MongoDB, and splitting `dev`/`prod` profiles).
-- **What I modified or rejected:** removed unfinished notification test buttons from the UI, replaced technical labels ("CRM", "Blacklist", "No-Show") with simpler Romanian terms in the Admin panel, redesigned the barber portfolio viewer so actions appear below the fullscreen photo, replaced the static hero image with an autoplay salon carousel, skipped an unnecessary cookie banner, changed "remember last barber" from auto-save to explicit opt-in, and exempted staff from the booking rate limit so barbers can enter phone bookings quickly.
+- **Used for:** scaffolding Angular forms and responsive styles, wiring Spring Security JWT/2FA filters and DTOs, troubleshooting mobile layouts, and reviewing security edge cases.
+- **Accepted:** keeping the Angular frontend and Spring Boot backend in a single repository, switching wide Admin tables to mobile cards, and applying the security fixes (anti-IDOR on `/api/appointments/my`, barber agenda isolation, rate limiting, MongoDB token revocation, and `dev`/`prod` profiles).
+- **Changed or rejected:** cleaned up unused UI controls, simplified Admin panel labels for barbers, adjusted the hero carousel and portfolio viewer layout, made "remember last barber" opt-in, and exempted staff accounts from the public booking rate limit.
